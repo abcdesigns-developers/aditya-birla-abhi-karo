@@ -16,18 +16,28 @@ describe('Hero', () => {
     expect(el.querySelector('h1')?.textContent?.trim()).toBe('India Health Gap Index');
   });
 
+  it('shows the report sub-heading', () => {
+    expect(el.textContent).toContain('A Consumer Health Insights Report');
+  });
+
   it('spells HEALTH across six cubes, with A on its own', () => {
     const letters = [...el.querySelectorAll('.cube__front')].map((f) => f.textContent?.trim());
     expect(letters).toEqual(['H', 'E', 'L', 'T', 'H', 'A']);
   });
 
-  it('writes CTION beside the A box, to spell ACTION', () => {
-    const word = [...el.querySelectorAll('[data-anim="word-letter"]')].map((l) => l.textContent?.trim()).join('');
-    expect(word).toBe('CTION');
+  it('has diet, sleep, movement and managing stress ready to pop out of the box', () => {
+    const labels = [...el.querySelectorAll('.hero__item-label')].map((l) => l.textContent?.trim());
+    expect(labels).toEqual(['Diet', 'Sleep', 'Movement', 'Managing stress']);
   });
 
   it('gives the cube scene one label for screen readers', () => {
     expect(el.querySelector('[role="img"]')?.getAttribute('aria-label')).toContain('HEALTH');
+  });
+
+  it('offers the report as a PDF download', () => {
+    const link = el.querySelector('a[download]');
+    expect(link?.textContent?.trim()).toBe('Download PDF');
+    expect(link?.getAttribute('href')).toMatch(/\.pdf$/);
   });
 
   it('marks up the date', () => {

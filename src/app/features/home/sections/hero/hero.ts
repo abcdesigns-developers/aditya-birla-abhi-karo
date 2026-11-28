@@ -2,16 +2,22 @@ import { Component, DestroyRef, ElementRef, afterNextRender, inject, input } fro
 import { NgTemplateOutlet } from '@angular/common';
 import { useGsap } from '../../../../core/motion/gsap';
 
-/** Cube colours. Red is where the A box starts; yellow is where it ends (also set in hero.css). */
-const RED = { top: '#ea2f3e', front: '#c8202c', right: '#7d1218', inner: '#4a0a0e', letter: '#ffffff' };
-const YELLOW = { top: '#ffe592', front: '#ffd65c', right: '#d9a12b', inner: '#9c6a0c', letter: '#8b151b' };
+/** Timing, in seconds */
+const CLIMB = 0.45; // for an element to climb up out of the box
+const FLY = 0.9; // for it to arc over to where it lands
 
-/** How far below its final spot the A box starts, in cube edges (level with the row, in the middle). */
-const A_START_DROP = 1.85;
+/** The four areas that pop out of the box */
+type ItemIcon = 'diet' | 'sleep' | 'movement' | 'stress';
+interface Item {
+  label: string;
+  icon: ItemIcon;
+  colour: string;
+  /** Where it lands, in cube edges from the left of the stage */
+  x: number;
+}
 
-/** Letter timing, in seconds */
-const CLIMB = 0.5; // to climb up out of the box
-const FLY = 0.95; // to fly from the box to its place
+/** Which element each HEALTH cube (H, E, L, T, H) grows out of */
+const SOURCE = [0, 1, 2, 2, 3];
 
 interface Point {
   x: number;
@@ -30,15 +36,22 @@ interface Home extends Point {
 })
 export class Hero {
   readonly title = input('India Health Gap Index');
-  readonly tag = input('A Consumer Insights Report');
-  readonly summary = input('Inside the gap between health intent and health action among Indian consumers.');
+  readonly tag = input('A Consumer Health Insights Report');
   readonly date = input('November 2026');
   readonly dateTime = input('2026-11');
+  /** The full report. Put the file in /public at this path. */
+  readonly pdfUrl = input('/downloads/abhikaro-india-health-gap-index-2026.pdf');
 
   protected readonly left = ['H', 'E'];
   protected readonly right = ['L', 'T', 'H'];
-  /** The rest of ACTION, written beside the A box */
-  protected readonly word = ['C', 'T', 'I', 'O', 'N'];
+
+  /** Landing spots line up with the slots: H 0.75, E 2.25, (A 3.75), L 5.25, T 6.75, H 8.25 */
+  protected readonly items: Item[] = [
+    { label: 'Diet', icon: 'diet', colour: 'var(--color-green)', x: 0.75 },
+    { label: 'Sleep', icon: 'sleep', colour: 'var(--color-purple)', x: 2.25 },
+    { label: 'Movement', icon: 'movement', colour: 'var(--color-orange)', x: 6 },
+    { label: 'Managing stress', icon: 'stress', colour: 'var(--color-red)', x: 8.25 },
+  ];
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
@@ -47,69 +60,31 @@ export class Hero {
 
     afterNextRender(() => {
       const root = this.host.nativeElement;
-      const stage = root.querySelector<HTMLElement>('[data-anim="stage"]')!;
-      const lines = Array.from(root.querySelectorAll<SVGLineElement>('[data-anim="link"]'));
-      const pick = (name: string) => root.querySelector<HTMLElement>(`[data-anchor="${name}"]`)!;
-      // Each dotted line joins a corner of A to a corner of its neighbour cube
-      const pairs = [
-        [pick('a-left'), pick('e')],
-        [pick('a-right'), pick('l')],
-      ] as const;
-
-      // Lines follow the real (3D-projected) corners, so they stay attached however the cubes move
-      const drawLines = () => {
-        const box = stage.getBoundingClientRect();
-        pairs.forEach(([from, to], i) => {
-          const a = from.getBoundingClientRect();
-          const b = to.getBoundingClientRect();
-          lines[i].setAttribute('x1', `${a.left - box.left}`);
-          lines[i].setAttribute('y1', `${a.top - box.top}`);
-          lines[i].setAttribute('x2', `${b.left - box.left}`);
-          lines[i].setAttribute('y2', `${b.top - box.top}`);
-        });
-      };
-
-      drawLines();
-      const resize = new ResizeObserver(drawLines);
-      resize.observe(stage);
-      document.fonts?.ready.then(drawLines);
-
       const { gsap } = useGsap();
       const mm = gsap.matchMedia();
 
-      mm.add(
-        '(prefers-reduced-motion: no-preference)',
-        () => {
-          this.play(gsap, root, drawLines);
-          // When motion is turned off mid-visit, GSAP puts everything back; redraw the lines there
-          return () => requestAnimationFrame(drawLines);
-        },
-        root,
-      );
+      // People who asked for less motion see the finished layout straight away
+      mm.add('(prefers-reduced-motion: no-preference)', () => this.play(gsap, root), root);
 
-      destroyRef.onDestroy(() => {
-        mm.revert();
-        resize.disconnect();
-      });
+      destroyRef.onDestroy(() => mm.revert());
     });
   }
 
   /**
    * The sequence:
-   *  1. Only the red A box, low in the middle.
-   *  2. (0.5s) It rises, its lid flaps swing open and it turns yellow.
-   *  3. One by one, in a random order, the letters of HEALTH climb up out of the box, come towards us
-   *     (growing) and fly to their places.
-   *  4. The flaps close and the box turns to face us; CTION unfolds beside it: ACTION.
+   *  1. Only a closed box, in the empty slot of the row. It drops in and its lid flaps open.
+   *  2. Diet, sleep, movement and managing stress pop out of it one by one and land along the row.
+   *  3. Each one turns into letter cubes and the box gets its A: HEALTH.
+   *  4. The A box rises out of the row, and the report's name and sub-heading pop up.
    */
-  private play(gsap: ReturnType<typeof useGsap>['gsap'], root: HTMLElement, drawLines: () => void) {
+  private play(gsap: ReturnType<typeof useGsap>['gsap'], root: HTMLElement) {
     const q = gsap.utils.selector(root);
     const stage = q('[data-anim="stage"]')[0];
     const aSlot = q('[data-anim="a"]')[0];
     const aCube = q('[data-anim="a-cube"]')[0];
-    const [leftGroup] = q('[data-anim="group"]');
+    const aLetter = q('[data-anim="a-letter"]')[0];
     const cubes = q('[data-anim="group"] .hero__slot'); // H, E, L, T, H
-    const word = q('[data-anim="word-letter"]');
+    const items = q('[data-anim="item"]');
 
     // One cube edge in pixels right now (the whole scene is measured in cubes)
     const s = aCube.offsetWidth;
@@ -121,71 +96,55 @@ export class Hero {
       return { x: r.left - st.left + r.width / 2, y: r.top - st.top + r.height / 2, w: r.width, h: r.height };
     };
     const box = measure(aSlot);
-    const homes = cubes.map(measure);
+    const cubeHomes = cubes.map(measure);
+    const itemHomes = items.map(measure);
+    // While things come out of it, the box sits level with the row
+    const drop = cubeHomes[0].y - box.y;
+    box.y += drop;
 
-    const colours = (c: typeof RED) => ({
-      '--c-top': c.top,
-      '--c-front': c.front,
-      '--c-right': c.right,
-      '--c-inner': c.inner,
-      '--c-letter': c.letter,
-    });
-
-    // ---- Starting state: only the red A box, low in the middle; every letter tucked inside it ----
-    gsap.set(aSlot, { y: A_START_DROP * s });
-    gsap.set(aCube, { ...colours(RED), '--rx': '-26deg', '--ry': '-38deg', '--flap': '0deg' });
-    cubes.forEach((cube, i) =>
+    // ---- Starting state: a closed box with no letter, in the row's empty slot; nothing else ----
+    gsap.set(aSlot, { y: drop });
+    gsap.set(aCube, { '--flap': '0deg' });
+    gsap.set(aLetter, { autoAlpha: 0, scale: 0 });
+    gsap.set(cubes, { autoAlpha: 0 });
+    items.forEach((item, i) =>
       // Deep inside the box: centred on it, a little low, and small (far away from us)
-      gsap.set(cube, { autoAlpha: 0, x: box.x - homes[i].x, y: box.y - homes[i].y + 0.15 * s, scale: 0.28 }),
+      gsap.set(item, { x: box.x - itemHomes[i].x, y: box.y - itemHomes[i].y + 0.15 * s, scale: 0.3 }),
     );
-    gsap.set(word, { autoAlpha: 0, rotationY: -95 });
-    gsap.set(q('[data-anim="links"]'), { autoAlpha: 0 });
+    // The report's name waits for the end. Only faded (never hidden), so screen readers still read it.
+    gsap.set(q('[data-anim="hero-text"]'), { opacity: 0, y: 36, scale: 0.92 });
+    gsap.set(q('[data-anim="footer"]'), { opacity: 0, y: 20 });
 
-    // Headline text settles in during the 0.5s wait
-    gsap.from(q('[data-anim="hero-text"]'), { autoAlpha: 0, y: 24, duration: 0.9, ease: 'power3.out', stagger: 0.08 });
-    gsap.from(q('[data-anim="summary"]'), { autoAlpha: 0, y: 20, duration: 0.8, ease: 'power3.out', stagger: 0.1, delay: 0.3 });
-    gsap.from(q('[data-anim="summary-rule"]'), { scaleX: 0, duration: 0.9, ease: 'expo.out', delay: 0.5 });
+    const tl = gsap.timeline({ delay: 0.3 });
 
-    const tl = gsap
-      .timeline({ delay: 0.5, onUpdate: drawLines })
-      // 2. Box rises; its shadow on the ground shrinks and fades
-      .to(aSlot, { y: 0, duration: 1, ease: 'power3.inOut' }, 0)
-      .fromTo(
-        q('[data-anim="shadow"]'),
-        { scale: 1.05, autoAlpha: 1 },
-        { scale: 0.75, autoAlpha: 0.6, duration: 1, ease: 'power3.inOut' },
-        0,
-      )
-      // Both lid flaps swing open sideways with a little settle; the box turns yellow at the same time
-      .to(aCube, { '--flap': '125deg', duration: 0.75, ease: 'back.out(1.5)' }, 0.75)
-      .to(aCube, { ...colours(YELLOW), duration: 0.8, ease: 'sine.inOut' }, 0.75);
+    // 1. The box drops in with a bounce, then its flaps swing open
+    const lid = q('[data-anim="a-lid"]');
+    tl.from(aSlot, { autoAlpha: 0, y: '-=' + 0.6 * s, duration: 0.6, ease: 'bounce.out' }, 0)
+      .set(lid, { autoAlpha: 0 }, 0.7)
+      .to(aCube, { '--flap': '125deg', duration: 0.75, ease: 'back.out(1.5)' }, 0.7);
 
-    // 3. Letters come out one at a time, in a random order with uneven gaps.
-    // The box's walls are measured once it has finished rising (it doesn't move again until step 4).
+    // The box's walls, measured once it has stopped moving (it doesn't move again until step 4)
     let walls: Point[] = [];
-    tl.call(() => (walls = this.wallOutline(root, st)), [], 1.0);
+    tl.call(() => (walls = this.wallOutline(root, st)), [], 0.9);
 
-    const order = gsap.utils.shuffle(cubes.map((_, i) => i));
-    let lastStart = 0;
-    order.forEach((i, k) => {
-      const cube = cubes[i];
-      const home = homes[i];
-      const side = leftGroup.contains(cube) ? -1 : 1;
-      const at = 1.1 + k * 0.19 + gsap.utils.random(0, 0.08);
-      lastStart = Math.max(lastStart, at);
-      // While inside, the letter is drawn in front of the box but with the walls cut out of it,
-      // so it only shows through the opening, like something rising out of a box.
-      const clip = () => this.clipBehind(gsap, cube, home, walls);
+    // 2. The four elements pop out one at a time and arc over to where they land
+    let lastLanding = 0;
+    items.forEach((item, i) => {
+      const home = itemHomes[i];
+      const side = home.x < box.x ? -1 : 1;
+      const at = 1.1 + i * 0.28;
+      // While inside, the element is drawn in front of the box but with the walls cut out of it,
+      // so it only shows through the opening.
+      const clip = () => this.clipBehind(gsap, item, home, walls);
 
-      tl.set(cube, { autoAlpha: 1 }, at)
-        // Climb up through the opening, growing as it comes towards us, with a small tilt to its side
+      tl.set(item, { autoAlpha: 1 }, at)
         .to(
-          cube,
+          item,
           {
-            x: box.x - home.x + side * 0.22 * s,
-            y: box.y - home.y - s,
+            x: box.x - home.x + side * 0.15 * s,
+            y: box.y - home.y - 1.15 * s,
             scale: 0.55,
-            rotation: side * gsap.utils.random(4, 9),
+            rotation: side * 8,
             duration: CLIMB,
             ease: 'power2.out',
             onStart: clip,
@@ -193,22 +152,49 @@ export class Hero {
           },
           at,
         )
-        // Fully out: stop clipping, fly to its place and grow to full size
-        .set(cube, { clipPath: 'none' }, at + CLIMB)
-        .to(cube, { x: 0, y: 0, scale: 1, rotation: 0, duration: FLY, ease: 'power3.inOut' }, at + CLIMB);
+        .set(item, { clipPath: 'none' }, at + CLIMB)
+        // Sideways at an even pace; up to a peak, then down with a bounce: a throw
+        .to(item, { x: 0, rotation: 0, scale: 1, duration: FLY, ease: 'power1.inOut' }, at + CLIMB)
+        .to(item, { y: -1.1 * s, duration: FLY * 0.4, ease: 'power2.out' }, at + CLIMB)
+        .to(item, { y: 0, duration: FLY * 0.6, ease: 'bounce.out' }, at + CLIMB + FLY * 0.4);
+      lastLanding = at + CLIMB + FLY;
     });
 
-    const allOut = lastStart + CLIMB;
-    const landed = allOut + FLY;
+    // 3. Flaps close; each element flips away and the letter cubes of HEALTH grow out of it
+    const change = lastLanding + 0.35;
+    tl.to(aCube, { '--flap': '0deg', duration: 0.5, ease: 'power2.inOut' }, lastLanding - 0.5)
+      .set(lid, { autoAlpha: 1 }, lastLanding)
+      .to(
+      items,
+      { rotationY: 90, scale: 0.6, autoAlpha: 0, duration: 0.35, ease: 'power2.in', stagger: 0.08 },
+      change,
+    );
 
-    // 4. Flaps close, the box turns to face us, and CTION unfolds out of its right side
-    tl.to(aCube, { '--flap': '0deg', duration: 0.55, ease: 'power2.inOut' }, allOut + 0.15)
-      .to(aCube, { '--rx': '-10deg', '--ry': '-14deg', duration: 1, ease: 'power3.inOut' }, landed - 0.1)
-      .to(q('[data-anim="links"]'), { autoAlpha: 1, duration: 0.6 }, landed - 0.1)
-      .to(word, { autoAlpha: 1, rotationY: 0, duration: 0.6, ease: 'back.out(1.4)', stagger: 0.07 }, landed + 0.45);
+    cubes.forEach((cube, i) => {
+      const from = itemHomes[SOURCE[i]];
+      const home = cubeHomes[i];
+      const at = change + 0.25 + SOURCE[i] * 0.08 + (i === 3 ? 0.08 : 0);
+      tl.fromTo(
+        cube,
+        { autoAlpha: 0, x: from.x - home.x, y: from.y - home.y, scale: 0.3 },
+        { autoAlpha: 1, x: 0, y: 0, scale: 1, duration: 0.6, ease: 'back.out(1.8)' },
+        at,
+      );
+    });
+    tl.to(aLetter, { autoAlpha: 1, scale: 1, duration: 0.5, ease: 'back.out(2)' }, change + 0.3);
+
+    // 4. The A box rises out of the row; then the report's name and the footer pop up
+    const rise = change + 1.3;
+    tl.to(aSlot, { y: 0, duration: 0.9, ease: 'back.out(1.3)' }, rise)
+      .to(
+        q('[data-anim="hero-text"]'),
+        { opacity: 1, y: 0, scale: 1, duration: 0.8, ease: 'back.out(1.6)', stagger: 0.15 },
+        rise + 0.5,
+      )
+      .to(q('[data-anim="footer"]'), { opacity: 1, y: 0, duration: 0.7, ease: 'power3.out', stagger: 0.1 }, rise + 1.1);
   }
 
-  /** The outline of the A box's two visible walls (front + right), in stage pixels. */
+  /** The outline of the A box's two visible walls (left + right), in stage pixels. */
   private wallOutline(root: HTMLElement, st: DOMRect): Point[] {
     return ['fl-t', 'fr-t', 'br-t', 'br-b', 'fr-b', 'fl-b'].map((name) => {
       const r = root.querySelector(`[data-corner="${name}"]`)!.getBoundingClientRect();
@@ -217,21 +203,21 @@ export class Hero {
   }
 
   /**
-   * Cut the box's walls out of a letter cube, so whatever part of it is still "inside" the box is hidden.
-   * clip-path works in the cube's own (moved, scaled, tilted) coordinates, so on every frame each wall
-   * corner is converted from stage pixels into the cube's local space.
+   * Cut the box's walls out of an element, so whatever part of it is still "inside" the box is hidden.
+   * clip-path works in the element's own (moved, scaled, tilted) coordinates, so on every frame each wall
+   * corner is converted from stage pixels into the element's local space.
    */
-  private clipBehind(gsap: ReturnType<typeof useGsap>['gsap'], cube: HTMLElement, home: Home, walls: Point[]) {
+  private clipBehind(gsap: ReturnType<typeof useGsap>['gsap'], el: HTMLElement, home: Home, walls: Point[]) {
     if (!walls.length) return;
-    const x = gsap.getProperty(cube, 'x') as number;
-    const y = gsap.getProperty(cube, 'y') as number;
-    const scale = gsap.getProperty(cube, 'scale') as number;
-    const turn = (-(gsap.getProperty(cube, 'rotation') as number) * Math.PI) / 180;
+    const x = gsap.getProperty(el, 'x') as number;
+    const y = gsap.getProperty(el, 'y') as number;
+    const scale = gsap.getProperty(el, 'scale') as number;
+    const turn = (-(gsap.getProperty(el, 'rotation') as number) * Math.PI) / 180;
     const cos = Math.cos(turn);
     const sin = Math.sin(turn);
 
     const local = (p: Point) => {
-      // Relative to the cube's current centre, then undo its tilt and scale
+      // Relative to the element's current centre, then undo its tilt and scale
       const dx = p.x - (home.x + x);
       const dy = p.y - (home.y + y);
       const lx = (dx * cos - dy * sin) / scale + home.w / 2;
@@ -241,6 +227,6 @@ export class Hero {
 
     // A huge rectangle with the walls as a hole in it (even-odd fill)
     const hole = walls.map(local).join(' L ');
-    cube.style.clipPath = `path(evenodd, "M -9999 -9999 H 9999 V 9999 H -9999 Z M ${hole} Z")`;
+    el.style.clipPath = `path(evenodd, "M -9999 -9999 H 9999 V 9999 H -9999 Z M ${hole} Z")`;
   }
 }
