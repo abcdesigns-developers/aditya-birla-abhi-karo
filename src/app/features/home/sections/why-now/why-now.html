@@ -1,0 +1,186 @@
+<section class="bg-white text-ink" aria-labelledby="why-title">
+  <!-- Desktop + motion: the script adds .is-stacked and the scenes play one after another in one place.
+       Otherwise the scenes are simply listed, each showing its final state. -->
+  <div
+    class="why__stage mx-auto flex max-w-[1440px] flex-col gap-16 px-6 py-18 sm:px-8 lg:gap-24 lg:px-10 lg:py-24 xl:px-16"
+    data-anim="stage"
+  >
+    <h2
+      id="why-title"
+      class="why__heading max-w-[10ch] text-[2.5rem] leading-[1.02] font-bold tracking-[-0.01em] text-red lg:text-[3.5rem]"
+      data-anim="heading"
+    >
+      {{ heading() }}
+    </h2>
+
+    <!-- Scene navigation: each line fills while its scene plays; click one to jump to that scene.
+         On hover/focus a line widens, thickens and shows its scene's name.
+         Only shown on desktop with motion (see .is-stacked). -->
+    <nav class="why__progress hidden gap-2" aria-label="Scenes">
+      @for (scene of scenes; track scene.id; let i = $index) {
+        <button
+          type="button"
+          class="why__step relative flex h-7 flex-1 cursor-pointer items-center"
+          [attr.aria-current]="activeScene() === i ? 'step' : null"
+          (click)="goToScene(i)"
+        >
+          <span class="why__bar block w-full overflow-hidden rounded-full bg-ink-15">
+            <span class="block size-full origin-left rounded-full bg-red" data-anim="progress"></span>
+          </span>
+          <!-- Also the button's accessible name: "Scene 2: Access to care" -->
+          <span class="why__tip absolute top-full left-0 text-sm font-medium whitespace-nowrap text-ink-90">
+            <span class="sr-only">Scene </span><span class="text-red tabular-nums">0{{ i + 1 }}</span
+            ><span class="sr-only">:</span> {{ scene.short }}
+          </span>
+        </button>
+      }
+    </nav>
+
+    @for (scene of scenes; track scene.id) {
+      <div class="why__scene flex flex-col gap-10 lg:grid lg:grid-cols-12 lg:items-center lg:gap-x-10" data-anim="scene">
+        <!-- Text -->
+        <div class="why__copy flex flex-col gap-5 lg:col-span-5 lg:max-w-[30rem]" data-anim="copy">
+          <h3 class="text-[1.375rem] leading-[1.25] lg:text-[1.75rem]" data-anim="title">
+            <span class="font-semibold">{{ scene.title }}</span>
+            @if (scene.subtitle) {
+              <br />
+              <span>{{ scene.subtitle }}</span>
+            }
+          </h3>
+          <p class="text-base leading-[1.5] text-ink-90 lg:text-lg" data-anim="body">{{ scene.body }}</p>
+          @if (scene.later) {
+            <p class="text-base leading-[1.5] text-ink-90 lg:text-lg" data-state="after" data-rise>{{ scene.later }}</p>
+          }
+        </div>
+
+        <!-- Picture. Decorative: every number in it is also in the text.
+             data-enter parts arrive one after another; data-count numbers count up from their old value. -->
+        <div class="why__visual w-full lg:col-span-7" data-anim="visual" aria-hidden="true">
+          @switch (scene.id) {
+            <!-- 1. Two bodies; they get heavier and the numbers go up -->
+            @case ('obesity') {
+              <div class="grid grid-cols-2 gap-4 pb-[12%] sm:gap-8 lg:gap-12">
+                @for (p of bodies; track p.label) {
+                  <div class="flex flex-col items-center gap-4" data-enter>
+                    <span
+                      class="text-[1.5rem] leading-none font-bold text-red tabular-nums lg:text-[2rem]"
+                      data-tint="text"
+                      [attr.data-count]="p.before"
+                    >{{ p.after }}</span>
+                    <div class="relative aspect-[320/550] w-full max-w-[320px] rounded-2xl" [class]="p.bg">
+                      <!-- Figure is taller than the card, so the feet step out of it -->
+                      <div class="absolute top-[4%] left-1/2 grid h-35 w-[92%] -translate-x-1/2">
+                        <app-illustration
+                          class="[grid-area:1/1]"
+                          data-state="before"
+                          [src]="p.from"
+                          [width]="400"
+                          [height]="500"
+                          [label]="p.label + ' — before'"
+                        />
+                        <app-illustration
+                          class="[grid-area:1/1]"
+                          data-state="after"
+                          data-pop
+                          [src]="p.to"
+                          [width]="400"
+                          [height]="500"
+                          [label]="p.label + ' — after'"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                }
+              </div>
+            }
+
+            <!-- 2. Rural vs urban cover: the year and the numbers update -->
+            @case ('access') {
+              <div class="mx-auto flex max-w-[600px] flex-col">
+                <span class="grid justify-items-center overflow-hidden text-[1.75rem] leading-none lg:text-[2.25rem]" data-enter>
+                  <span class="[grid-area:1/1]" data-state="before" data-slide>2017-18</span>
+                  <span class="[grid-area:1/1]" data-state="after" data-slide>2025</span>
+                </span>
+                <!-- Bracket joining the two columns; draws outwards from the middle -->
+                <span class="mx-auto mt-3 h-6 w-1/2 border-x border-t border-ink" data-draw></span>
+
+                <div class="grid grid-cols-2 gap-6 lg:gap-10">
+                  @for (p of regions; track p.label) {
+                    <div class="flex flex-col items-center" data-enter>
+                      <!-- Pill turns from black to red while the figure counts up -->
+                      <span
+                        class="-mt-px rounded-full bg-red px-6 py-2 text-lg font-bold text-white tabular-nums lg:text-xl"
+                        data-tint="bg"
+                        [attr.data-count]="p.before"
+                      >{{ p.after }}</span>
+                      <div class="mt-6 aspect-[4/5] w-full rounded-2xl border border-ink p-3">
+                        <app-illustration class="size-full" [src]="p.art" [width]="400" [height]="500" [label]="p.label" />
+                      </div>
+                      <span class="-mt-5 rounded-md bg-ink px-5 py-2 text-[1.25rem] text-white lg:text-[1.5rem]">{{ p.label }}</span>
+                    </div>
+                  }
+                </div>
+              </div>
+            }
+
+            <!-- 3. Check-up, then the phone at bedtime. The red circle slides right. -->
+            @case ('work') {
+              <div class="why__frame relative mt-[14%] aspect-[444/250] w-full rounded-3xl border border-ink-65" data-enter>
+                <span class="why__circle absolute bg-red" data-anim="circle" data-shift></span>
+                <div class="absolute inset-x-[14%] -top-[16%] bottom-[-4%] grid">
+                  <app-illustration
+                    class="[grid-area:1/1]"
+                    data-state="before"
+                    [src]="art.checkup"
+                    [width]="600"
+                    [height]="500"
+                    label="Health check-up"
+                  />
+                  <app-illustration
+                    class="[grid-area:1/1]"
+                    data-state="after"
+                    data-pop
+                    [src]="art.phone"
+                    [width]="600"
+                    [height]="500"
+                    label="Phone before bed"
+                  />
+                </div>
+                <p class="absolute bottom-[8%] left-[4%] flex flex-col" data-state="after" data-slide>
+                  <span class="text-[2.75rem] leading-none font-semibold text-red tabular-nums lg:text-[4rem]" data-count="0.0">87.6%</span>
+                  <span class="max-w-[10ch] text-lg leading-[1.1] lg:text-[1.375rem]">use a phone before bed.</span>
+                </p>
+              </div>
+            }
+
+            <!-- 4. A man at his desk; more of the day's pressures appear around him -->
+            @case ('mind') {
+              <div class="why__frame relative mt-[14%] aspect-[444/250] w-full rounded-3xl border border-ink-65" data-enter>
+                <span class="why__circle why__circle--right absolute bg-red" data-anim="circle"></span>
+                <div class="absolute inset-x-[2%] -top-[16%] bottom-[-4%] grid">
+                  <app-illustration
+                    class="[grid-area:1/1]"
+                    data-state="before"
+                    [src]="art.mindBase"
+                    [width]="600"
+                    [height]="500"
+                    label="At the desk"
+                  />
+                  <app-illustration
+                    class="[grid-area:1/1]"
+                    data-state="after"
+                    data-pop
+                    [src]="art.mindFull"
+                    [width]="600"
+                    [height]="500"
+                    label="At the desk, with pressures around"
+                  />
+                </div>
+              </div>
+            }
+          }
+        </div>
+      </div>
+    }
+  </div>
+</section>

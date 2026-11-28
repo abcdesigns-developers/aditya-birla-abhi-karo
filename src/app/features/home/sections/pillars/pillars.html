@@ -1,0 +1,288 @@
+<section class="bg-white text-ink overflow-x-clip" aria-labelledby="pl-title">
+  <!-- Desktop + motion: the script adds .is-horizontal; the slides then sit side by side in one card
+       and slide sideways as you scroll. Otherwise each slide is its own card, one under another. -->
+  <div
+    class="pl__stage mx-auto flex max-w-[1440px] flex-col gap-6 px-6 py-18 sm:px-8 lg:gap-5 lg:px-10 lg:py-16 xl:px-16"
+    data-anim="stage"
+  >
+    <h2 id="pl-title" class="sr-only">{{ heading() }}</h2>
+
+    <!-- Area tabs: show where you are, and jump to an area -->
+    <nav class="pl__tabs sticky top-0 z-10 bg-white py-3" aria-label="Health areas">
+      <ul class="grid grid-cols-2 gap-2 lg:grid-cols-4 lg:gap-0">
+        @for (p of pillars(); track p.id) {
+          <li data-anim="tab">
+            <button
+              type="button"
+              class="pl__tab w-full rounded-xl border border-ink px-3 py-2.5 text-lg leading-tight font-semibold lg:py-4 lg:text-[clamp(1.25rem,1.9vw,1.75rem)]"
+              [class.is-active]="active() === p.id"
+              [attr.aria-current]="active() === p.id ? 'true' : null"
+              [attr.aria-controls]="p.slides.length ? 'pl-' + p.slides[0].id : null"
+              [disabled]="!p.slides.length"
+              (click)="goTo(p)"
+            >
+              {{ p.label }}
+              @if (!p.slides.length) {
+                <span class="sr-only">(coming soon)</span>
+              }
+            </button>
+          </li>
+        }
+      </ul>
+    </nav>
+
+    <div class="pl__card" data-anim="card">
+      <div class="pl__track flex flex-col gap-6" data-anim="track">
+        @for (p of pillars(); track p.id) {
+          @if (p.slides.length) {
+            <div class="pl__pillar flex flex-col gap-6" data-anim="pillar" [attr.data-id]="p.id">
+              <h3 class="sr-only">{{ p.label }}</h3>
+
+              @for (s of p.slides; track s.id) {
+                <!-- data-step="0" arrives with the slide; 1, 2, ... appear one per scroll step.
+                     data-how says how a part appears (default: fade up). -->
+                <article
+                  class="pl__slide"
+                  data-anim="slide"
+                  tabindex="-1"
+                  [id]="'pl-' + s.id"
+                  [attr.data-pillar]="p.id"
+                >
+                  @switch (s.kind) {
+                    <!-- 1. Big number, then short points that step inwards -->
+                    @case ('headline') {
+                      <div class="grid gap-10 lg:grid-cols-12 lg:items-center lg:gap-10">
+                        <div class="flex flex-col lg:col-span-7">
+                          <p class="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-5">
+                            <span
+                              class="font-display text-[4.5rem] leading-[0.85] font-bold tracking-[-0.02em] text-red tabular-nums lg:text-[clamp(5rem,8vw,8.5rem)]"
+                              data-step="0"
+                              data-how="count"
+                              >{{ s.value.toFixed(s.decimals) }}%</span
+                            >
+                            <span class="max-w-[20ch] text-lg leading-[1.25] lg:text-[1.375rem]" data-step="0">
+                              {{ s.caption }}
+                            </span>
+                          </p>
+
+                          <ul class="mt-6 flex flex-col lg:mt-8">
+                            @for (point of s.points; track $index; let i = $index, last = $last) {
+                              <li
+                                class="relative py-3 text-lg leading-snug lg:text-xl"
+                                [style.padding-left.rem]="i * 2.5"
+                                [attr.data-step]="i + 1"
+                              >
+                                @for (part of point; track $index) {
+                                  @if (part.bold) {
+                                    <strong class="font-bold">{{ part.text }}</strong>
+                                  } @else {
+                                    {{ part.text }}
+                                  }
+                                }
+                                @if (!last) {
+                                  <span
+                                    class="absolute right-0 bottom-0 h-px bg-red/60"
+                                    [style.left.rem]="i * 2.5"
+                                    [attr.data-step]="i + 1"
+                                    data-how="line"
+                                    aria-hidden="true"
+                                  ></span>
+                                }
+                              </li>
+                            }
+                          </ul>
+                        </div>
+
+                        <div class="pl__art relative mx-auto aspect-square lg:col-span-5" data-step="0" aria-hidden="true">
+                          <span class="absolute inset-[8%_14%_10%_2%] rounded-full border border-ink bg-red"></span>
+                          <app-illustration
+                            class="absolute inset-0 [&_img]:size-full"
+                            [src]="s.art.src"
+                            [width]="s.art.width"
+                            [height]="s.art.height"
+                            [label]="s.art.label"
+                          />
+                        </div>
+                      </div>
+                    }
+
+                    <!-- 2. Numbered reasons. On desktop they share one place and replace each other. -->
+                    @case ('ways') {
+                      <div class="flex flex-col gap-8">
+                        <h4
+                          class="text-[2rem] leading-none font-bold tracking-[-0.01em] text-red lg:text-[clamp(2.5rem,3.6vw,3.25rem)]"
+                          data-step="0"
+                        >
+                          {{ s.title }}
+                        </h4>
+                        <div class="pl__stack flex flex-col gap-12">
+                          @for (way of s.ways; track way.title; let i = $index, last = $last) {
+                            <div
+                              class="grid gap-8 lg:grid-cols-12 lg:items-center lg:gap-10"
+                              [attr.data-step]="i"
+                              [attr.data-leave]="last ? null : i + 1"
+                            >
+                              <div class="flex gap-4 lg:col-span-7 lg:gap-6">
+                                <span
+                                  class="font-display text-[5.5rem] leading-[0.8] font-bold text-ink-15 lg:text-[9rem]"
+                                  aria-hidden="true"
+                                  >{{ i + 1 }}</span
+                                >
+                                <div class="flex flex-col gap-3">
+                                  <h5 class="text-xl leading-tight font-semibold lg:text-[1.625rem]">{{ way.title }}</h5>
+                                  <p class="text-base leading-[1.5] text-ink-90 lg:text-lg">{{ way.body }}</p>
+                                </div>
+                              </div>
+
+                              <div class="pl__art relative mx-auto aspect-square lg:col-span-5" aria-hidden="true">
+                                @if (way.circle) {
+                                  <span class="absolute inset-[2%] rounded-full border border-ink bg-red"></span>
+                                }
+                                <app-illustration
+                                  class="absolute inset-[6%] [&_img]:size-full"
+                                  [src]="way.art.src"
+                                  [width]="way.art.width"
+                                  [height]="way.art.height"
+                                  [label]="way.art.label"
+                                />
+                              </div>
+                            </div>
+                          }
+                        </div>
+                      </div>
+                    }
+
+                    <!-- 3. Dot chart: each dot slides out to its value -->
+                    @case ('friction') {
+                      <div class="grid gap-10 lg:grid-cols-12 lg:items-center lg:gap-10">
+                        <div class="flex flex-col gap-5 lg:col-span-7">
+                          <h4
+                            class="text-[2rem] leading-none font-bold tracking-[-0.01em] text-red lg:text-[clamp(2.5rem,3.6vw,3.25rem)]"
+                            data-step="0"
+                          >
+                            {{ s.title }}
+                          </h4>
+                          <table class="w-full border-collapse text-left" data-step="0">
+                            <thead>
+                              <tr>
+                                <th scope="col" class="w-[42%] pb-2 pr-4 align-bottom font-semibold lg:text-lg">{{ s.columns[0] }}</th>
+                                <th scope="col" class="pb-2 align-bottom font-semibold lg:text-lg">{{ s.columns[1] }}</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              @for (row of s.rows; track row.label) {
+                                <tr>
+                                  <th scope="row" class="py-1.5 pr-4 text-left font-normal lg:text-lg">{{ row.label }}</th>
+                                  <td class="py-1.5">
+                                    <div class="relative h-8">
+                                      <span class="absolute inset-x-0 bottom-2 h-px bg-ink-15" aria-hidden="true"></span>
+                                      <span
+                                        class="absolute bottom-[calc(0.5rem-6px)] size-3 -translate-x-1/2 rounded-full border border-ink bg-red"
+                                        [style.left.%]="row.value"
+                                        [attr.data-to]="row.value + '%'"
+                                        data-step="1"
+                                        data-how="dot"
+                                        aria-hidden="true"
+                                      ></span>
+                                      <span class="absolute top-0 right-0 text-sm leading-none text-ink-90 tabular-nums" data-step="1"
+                                        >{{ row.value.toFixed(1) }}%</span
+                                      >
+                                    </div>
+                                  </td>
+                                </tr>
+                              }
+                            </tbody>
+                          </table>
+                        </div>
+
+                        <div class="pl__art relative mx-auto aspect-square lg:col-span-5" aria-hidden="true">
+                          <span
+                            class="absolute bottom-[6%] left-[10%] aspect-square w-[58%] rounded-full border border-ink bg-red"
+                            data-step="0"
+                          ></span>
+                          <app-illustration
+                            class="absolute bottom-0 left-[4%] h-[80%] w-[50%] [&_img]:size-full"
+                            data-step="0"
+                            [src]="s.art.person.src"
+                            [width]="s.art.person.width"
+                            [height]="s.art.person.height"
+                            [label]="s.art.person.label"
+                          />
+                          <app-illustration
+                            class="absolute top-[2%] right-0 h-[38%] w-[48%] [&_img]:size-full"
+                            data-step="1"
+                            data-how="fly"
+                            [src]="s.art.flyer.src"
+                            [width]="s.art.flyer.width"
+                            [height]="s.art.flyer.height"
+                            [label]="s.art.flyer.label"
+                          />
+                        </div>
+                      </div>
+                    }
+
+                    <!-- Stand-in for an area without content yet -->
+                    @case ('soon') {
+                      <div class="flex flex-col items-start gap-5">
+                        <h4
+                          class="text-[2rem] leading-none font-bold tracking-[-0.01em] text-red lg:text-[clamp(2.5rem,3.6vw,3.25rem)]"
+                          data-step="0"
+                        >
+                          {{ s.title }}
+                        </h4>
+                        <p class="max-w-[32ch] text-lg leading-[1.4] text-ink-90 lg:text-[1.375rem]" data-step="0">
+                          {{ s.body }}
+                        </p>
+                      </div>
+                    }
+
+                    <!-- 4. Table; rows appear one by one -->
+                    @case ('groups') {
+                      <div class="flex flex-col gap-8">
+                        <h4
+                          class="text-[2rem] leading-none font-bold tracking-[-0.01em] text-red lg:text-[clamp(2.5rem,3.6vw,3.25rem)]"
+                          [id]="'pl-' + s.id + '-title'"
+                          data-step="0"
+                        >
+                          {{ s.title }}
+                        </h4>
+                        <!-- Scrolls sideways on small screens; focusable so keyboard users can scroll it too -->
+                        <div
+                          class="overflow-x-auto"
+                          role="region"
+                          tabindex="0"
+                          [attr.aria-labelledby]="'pl-' + s.id + '-title'"
+                          data-step="0"
+                        >
+                          <table class="w-full min-w-[640px] border-collapse text-left">
+                            <thead>
+                              <tr>
+                                @for (col of s.columns; track col) {
+                                  <th scope="col" class="pr-6 pb-4 align-bottom font-semibold lg:text-lg">{{ col }}</th>
+                                }
+                              </tr>
+                            </thead>
+                            <tbody>
+                              @for (row of s.rows; track row.group) {
+                                <tr data-step="1">
+                                  <th scope="row" class="py-4 pr-6 font-semibold lg:py-6 lg:text-lg">{{ row.group }}</th>
+                                  @for (cell of row.cells; track $index) {
+                                    <td class="py-4 pr-6 tabular-nums lg:py-6 lg:text-lg">{{ cell }}</td>
+                                  }
+                                </tr>
+                              }
+                            </tbody>
+                          </table>
+                        </div>
+                      </div>
+                    }
+                  }
+                </article>
+              }
+            </div>
+          }
+        }
+      </div>
+    </div>
+  </div>
+</section>

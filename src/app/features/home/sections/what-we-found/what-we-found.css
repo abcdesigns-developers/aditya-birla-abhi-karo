@@ -1,27 +1,59 @@
 /* Only things Tailwind can't express nicely live here. */
 
-/* ---- Mobile / tablet: number sits under the text, fully visible ---- */
+/* White triangle cut into the top-right corner */
+.wwf__corner {
+  width: 26%;
+  height: 32%;
+  clip-path: polygon(0 0, 100% 0, 100% 100%);
+}
+
+/* ---- The big "55.2%": heavy, wide, with a dark-red 3D edge ---- */
 .wwf__number {
-  margin-top: 3rem;
-  margin-bottom: 0;
-  padding-bottom: 3.5rem;
-  font-size: 40vw;
-  line-height: 0.82;
-  letter-spacing: -0.055em;
+  margin: 0;
+  font-size: 25vw;
+  font-weight: 800;
+  font-stretch: 125%;
+  line-height: 0.85;
+  letter-spacing: -0.02em;
   white-space: nowrap;
-  /* Full-height (lining) digits, all the same width so the counter doesn't jiggle */
+  /* All digits the same width, so the counter doesn't jiggle */
   font-variant-numeric: lining-nums tabular-nums;
+  /* Stacked shadows build the extruded side */
+  text-shadow:
+    0.005em 0.005em 0 var(--color-red-deep),
+    0.01em 0.01em 0 var(--color-red-deep),
+    0.015em 0.015em 0 var(--color-red-deep),
+    0.02em 0.02em 0 var(--color-red-deep),
+    0.025em 0.025em 0 var(--color-red-deep),
+    0.03em 0.03em 0 var(--color-red-deep),
+    0.035em 0.035em 0 var(--color-red-deep),
+    0.04em 0.04em 0 var(--color-red-deep);
   will-change: transform;
 }
 
-/* ---- Desktop: number sits in the bottom-right corner, lifted off the edge ---- */
 @media (min-width: 1024px) {
   .wwf__number {
-    position: absolute;
-    right: 3.5rem;
-    bottom: 3.5rem;
-    margin: 0;
-    padding: 0;
-    font-size: clamp(17.5rem, 29vw, 30rem);
+    font-size: clamp(10rem, 17vw, 17rem);
   }
+}
+
+.wwf__fact-num {
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+/* ---- Facts ----
+   Default (mobile, reduced motion, no JS): a plain list with a line between rows.
+   Desktop with motion: the script adds .is-stacked, the rows sit on top of
+   each other in one slot, and scrolling slides each one up and out. */
+.wwf__facts:not(.is-stacked) .wwf__fact + .wwf__fact {
+  border-top: 1px solid color-mix(in srgb, var(--color-red) 60%, transparent);
+}
+
+.wwf__facts.is-stacked {
+  display: grid;
+  overflow: hidden;
+}
+
+.wwf__facts.is-stacked .wwf__fact {
+  grid-area: 1 / 1;
 }

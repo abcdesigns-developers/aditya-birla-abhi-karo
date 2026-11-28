@@ -11,7 +11,7 @@ import {
 import { SplitText } from 'gsap/SplitText';
 import { CountUp } from '../../../../shared/directives/count-up';
 import { FlipCard } from '../../../../shared/ui/flip-card/flip-card';
-import { useGsap } from '../../../../core/motion/gsap';
+import { refreshInPageOrder, useGsap } from '../../../../core/motion/gsap';
 
 type IconName = 'week' | 'stress' | 'care' | 'day' | 'balance';
 
@@ -184,7 +184,7 @@ export class Findings {
         this.host.nativeElement,
       );
 
-      document.fonts?.ready.then(() => ScrollTrigger.refresh());
+      document.fonts?.ready.then(() => refreshInPageOrder());
       destroyRef.onDestroy(() => mm.revert());
     });
   }

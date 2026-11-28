@@ -1,0 +1,99 @@
+/* Only things Tailwind can't express nicely live here. */
+
+/* The page shows each scene's final step by default (no JS, reduced motion).
+   The script switches the "before" parts on when it animates. */
+[data-state='before'] {
+  opacity: 0;
+}
+
+/* Red circle behind the illustrations in scenes 3 and 4 */
+.why__circle {
+  top: -21%;
+  left: 40%;
+  width: 58%;
+  aspect-ratio: 1;
+  border-radius: 9999px;
+}
+
+.why__circle--right {
+  left: 33%;
+}
+
+/* ---- Desktop with motion: scenes share one screen ----
+   Heading top-left, the active scene's text under it, its picture on the right. */
+@media (min-width: 1024px) {
+  .why__stage.is-stacked {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    grid-template-rows: auto auto 1fr;
+    align-content: center;
+    column-gap: 4rem;
+    row-gap: 2.5rem;
+    min-height: 100svh;
+  }
+
+  .is-stacked .why__scene {
+    display: contents;
+  }
+
+  .is-stacked .why__heading {
+    grid-area: 1 / 1;
+  }
+
+  .is-stacked .why__progress {
+    grid-area: 2 / 1;
+    display: flex;
+    max-width: 30rem;
+  }
+
+  /* ---- Scene lines: clickable. On hover/focus a line widens, thickens and names its scene. ---- */
+  .why__step {
+    transition: flex-grow 0.45s var(--ease-out-expo);
+  }
+
+  .why__bar {
+    height: 0.25rem;
+    transition:
+      height 0.3s var(--ease-out-expo),
+      background-color 0.3s ease;
+  }
+
+  .why__tip {
+    opacity: 0;
+    transform: translateY(-0.25rem);
+    pointer-events: none;
+    transition:
+      opacity 0.25s ease,
+      transform 0.35s var(--ease-out-expo);
+  }
+
+  .why__step:hover,
+  .why__step:focus-visible {
+    flex-grow: 1.8;
+  }
+
+  .why__step:hover .why__bar,
+  .why__step:focus-visible .why__bar {
+    height: 0.5rem;
+    background-color: color-mix(in srgb, var(--color-red) 25%, var(--color-ink-15));
+  }
+
+  .why__step:hover .why__tip,
+  .why__step:focus-visible .why__tip {
+    opacity: 1;
+    transform: none;
+  }
+
+  .is-stacked .why__copy {
+    grid-area: 3 / 1;
+    align-self: start;
+  }
+
+  .is-stacked .why__visual {
+    grid-area: 1 / 2 / 4 / 3;
+    align-self: center;
+    /* Keep tall scenes (the bodies) inside one screen */
+    max-width: min(100%, calc((100svh - 12rem) * 1.15));
+    justify-self: center;
+  }
+}

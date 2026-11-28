@@ -17,18 +17,21 @@ describe('WhatWeFound', () => {
   });
 
   it('shows the final value without animation', () => {
-    expect(el.textContent).toContain('55.2');
+    expect(el.textContent).toContain('55.2%');
   });
 
   it('gives screen readers the value once', () => {
-    expect(el.querySelector('.sr-only')?.textContent?.trim()).toBe('55.2 percent');
-  });
-
-  it('shows the "in 10" label', () => {
-    expect(el.textContent).toContain('5.5 in 10');
+    expect(el.querySelector('[data-anim="number"] .sr-only')?.textContent?.trim()).toBe('55.2 percent');
   });
 
   it('uses an h2 for the section heading', () => {
     expect(el.querySelector('h2')?.textContent?.trim()).toBe('What we found');
+  });
+
+  it('lists who, where and what with their numbers', () => {
+    const terms = [...el.querySelectorAll('dt')].map((d) => d.textContent?.trim());
+    expect(terms).toEqual(['Who:', 'Where:', 'What:']);
+    expect(el.textContent).toContain('2,635');
+    expect(el.textContent).toContain('113');
   });
 });

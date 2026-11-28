@@ -1,0 +1,101 @@
+/* Only things Tailwind can't express nicely live here. */
+
+/* ---- Tabs ---- */
+.pl__tab {
+  background: var(--color-white);
+  color: var(--color-ink);
+  transition:
+    background-color 0.3s ease,
+    color 0.3s ease;
+}
+
+.pl__tab:not(:disabled):hover {
+  background: var(--color-ivory);
+}
+
+.pl__tab.is-active,
+.pl__tab.is-active:hover {
+  background: var(--color-red);
+  color: var(--color-white);
+}
+
+/* Areas without content yet */
+.pl__tab:disabled {
+  color: var(--color-ink-90);
+  cursor: default;
+}
+
+/* ---- Default (mobile, reduced motion, no JS): each slide is its own card ---- */
+.pl__slide {
+  border: 1px solid var(--color-ink);
+  border-radius: 1.75rem;
+  padding: 2rem 1.5rem;
+  /* Leave room for the sticky tabs when jumping to a slide */
+  scroll-margin-top: 7rem;
+  outline: none;
+}
+
+.pl__art {
+  width: min(100%, 26rem);
+}
+
+@media (min-width: 1024px) {
+  .pl__slide {
+    border-radius: 2.5rem;
+    padding: 3rem 4rem;
+  }
+
+  /* ---- Desktop with motion: one card, slides side by side, moved by the script ---- */
+  .pl__stage.is-horizontal {
+    height: 100svh;
+    min-height: 640px;
+    justify-content: center;
+  }
+
+  .is-horizontal .pl__tabs {
+    position: static;
+    padding: 0;
+  }
+
+  .is-horizontal .pl__card {
+    height: min(calc(100svh - 12rem), 640px);
+    min-height: 460px;
+    overflow: hidden;
+    border: 1px solid var(--color-ink);
+    border-radius: 2.5rem;
+  }
+
+  .is-horizontal .pl__track {
+    flex-direction: row;
+    gap: 0;
+    height: 100%;
+  }
+
+  .is-horizontal .pl__pillar {
+    display: contents;
+  }
+
+  .is-horizontal .pl__slide {
+    display: flex;
+    flex: 0 0 100%;
+    flex-direction: column;
+    justify-content: center;
+    height: 100%;
+    border: 0;
+    border-radius: 0;
+  }
+
+  /* Keep pictures inside the card's height */
+  .is-horizontal .pl__art {
+    width: min(100%, calc(100svh - 22rem), 26rem);
+  }
+
+  /* Numbered reasons share one place and replace each other */
+  .is-horizontal .pl__stack {
+    display: grid;
+  }
+
+  .is-horizontal .pl__stack > * {
+    grid-area: 1 / 1;
+  }
+}

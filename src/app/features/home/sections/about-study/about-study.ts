@@ -8,7 +8,7 @@ import {
   signal,
 } from '@angular/core';
 import { SplitText } from 'gsap/SplitText';
-import { useGsap } from '../../../../core/motion/gsap';
+import { refreshInPageOrder, useGsap } from '../../../../core/motion/gsap';
 
 type IconName = 'who' | 'where' | 'what';
 
@@ -77,7 +77,7 @@ export class AboutStudy {
     const destroyRef = inject(DestroyRef);
 
     afterNextRender(() => {
-      const { gsap, ScrollTrigger } = useGsap();
+      const { gsap } = useGsap();
       gsap.registerPlugin(SplitText);
       const mm = gsap.matchMedia();
 
@@ -90,7 +90,7 @@ export class AboutStudy {
         this.host.nativeElement,
       );
 
-      document.fonts?.ready.then(() => ScrollTrigger.refresh());
+      document.fonts?.ready.then(() => refreshInPageOrder());
       destroyRef.onDestroy(() => mm.revert());
     });
   }
