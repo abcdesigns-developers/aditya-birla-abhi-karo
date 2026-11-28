@@ -1,7 +1,9 @@
-<main id="main">
+<app-site-header [links]="menu" />
+
+<main id="main" tabindex="-1" class="outline-none [&>*]:block">
   <app-hero />
-  <app-what-we-found />
-  <app-why-now />
-  <app-pillars />
-  <app-findings />
+  <app-what-we-found id="intent-action-gap" />
+  <app-why-now id="why-now" />
+  <app-pillars id="four-areas" />
+  <app-findings id="findings" />
 </main>

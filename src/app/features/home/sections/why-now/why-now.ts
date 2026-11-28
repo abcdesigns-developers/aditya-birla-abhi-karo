@@ -18,6 +18,26 @@ interface Scene {
   later?: string;
 }
 
+/** One body drawing and where it sits in its card (see `bodies` below) */
+interface Figure {
+  src: string;
+  width: number;
+  height: number;
+  /** % of the card's height */
+  top: number;
+  /** % of the card's height */
+  size: number;
+}
+
+interface Body {
+  label: string;
+  before: string;
+  after: string;
+  bg: string;
+  from: Figure;
+  to: Figure;
+}
+
 /** Where the artwork lives (in /public). Swap the file names here if yours differ. */
 const ART = {
   womanBefore: '/images/why-now/1.png',
@@ -49,9 +69,30 @@ export class WhyNow {
   protected readonly art = ART;
 
   /** Scene 1: obesity, NFHS-5 -> NFHS-6 */
-  protected readonly bodies = [
-    { label: 'Woman', before: '24.0%', after: '30.7%', from: ART.womanBefore, to: ART.womanAfter, bg: 'bg-red' },
-    { label: 'Man', before: '22.9%', after: '27.3%', from: ART.manBefore, to: ART.manAfter, bg: 'bg-red-deep' },
+  /**
+   * Each figure is sized by its HEIGHT, so wide and narrow drawings stand equally tall.
+   * Adjust per image, in % of the card's height:
+   *   top    = gap between the card's top edge and the head
+   *   height = head to feet (over 100 makes the feet step out of the card)
+   * width / height are the image file's real pixel size.
+   */
+  protected readonly bodies: Body[] = [
+    {
+      label: 'Woman',
+      before: '24.0%',
+      after: '30.7%',
+      bg: 'bg-red',
+      from: { src: ART.womanBefore, width: 142, height: 560, top: 5, size: 119 },
+      to: { src: ART.womanAfter, width: 172, height: 582, top: 5, size: 119 },
+    },
+    {
+      label: 'Man',
+      before: '22.9%',
+      after: '27.3%',
+      bg: 'bg-red-deep',
+      from: { src: ART.manBefore, width: 207, height: 583, top: 5, size: 119 },
+      to: { src: ART.manAfter, width: 207, height: 572, top: 5, size: 119 },
+    },
   ];
 
   /** Scene 2: people with any health scheme, 2017-18 -> 2025 */

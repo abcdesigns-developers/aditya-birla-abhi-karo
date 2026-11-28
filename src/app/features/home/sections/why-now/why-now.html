@@ -68,26 +68,29 @@
                       [attr.data-count]="p.before"
                     >{{ p.after }}</span>
                     <div class="relative aspect-[320/550] w-full max-w-[320px] rounded-2xl" [class]="p.bg">
-                      <!-- Figure is taller than the card, so the feet step out of it -->
-                      <div class="absolute top-[4%] left-1/2 grid h-35 w-[92%] -translate-x-1/2">
-                        <app-illustration
-                          class="[grid-area:1/1]"
-                          data-state="before"
-                          [src]="p.from"
-                          [width]="400"
-                          [height]="500"
-                          [label]="p.label + ' — before'"
-                        />
-                        <app-illustration
-                          class="[grid-area:1/1]"
-                          data-state="after"
-                          data-pop
-                          [src]="p.to"
-                          [width]="400"
-                          [height]="500"
-                          [label]="p.label + ' — after'"
-                        />
-                      </div>
+                      <!-- Figures are sized by height (set per image in why-now.ts `bodies`),
+                           taller than the card so the feet step out of it -->
+                      <app-illustration
+                        class="why__figure"
+                        data-state="before"
+                        [style.top.%]="p.from.top"
+                        [style.height.%]="p.from.size"
+                        [src]="p.from.src"
+                        [width]="p.from.width"
+                        [height]="p.from.height"
+                        [label]="p.label + ' — before'"
+                      />
+                      <app-illustration
+                        class="why__figure"
+                        data-state="after"
+                        data-pop
+                        [style.top.%]="p.to.top"
+                        [style.height.%]="p.to.size"
+                        [src]="p.to.src"
+                        [width]="p.to.width"
+                        [height]="p.to.height"
+                        [label]="p.label + ' — after'"
+                      />
                     </div>
                   </div>
                 }

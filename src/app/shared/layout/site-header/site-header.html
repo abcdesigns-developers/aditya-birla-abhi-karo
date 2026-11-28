@@ -1,0 +1,78 @@
+<a
+  href="#main"
+  class="sr-only fixed top-3 left-3 z-50 rounded bg-red px-4 py-2 font-semibold text-white focus:not-sr-only"
+  >Skip to main content</a
+>
+
+<header class="absolute inset-x-0 top-0 z-30">
+  <div class="mx-auto flex max-w-[1440px] items-start justify-between px-6 pt-6 sm:px-8 lg:px-16 lg:pt-12">
+    <!-- Menu button: three red bars -->
+    <button
+      type="button"
+      class="site-header__burger -m-2 flex size-14 cursor-pointer flex-col items-start justify-center gap-[7px] p-2 lg:mt-1"
+      aria-label="Open menu"
+      aria-haspopup="dialog"
+      aria-controls="site-menu"
+      [attr.aria-expanded]="open()"
+      (click)="openMenu()"
+    >
+      <span class="site-header__bar"></span>
+      <span class="site-header__bar site-header__bar--mid"></span>
+      <span class="site-header__bar"></span>
+    </button>
+
+    <img
+      class="h-auto w-[110px] sm:w-[130px] lg:w-[165px]"
+      ngSrc="/images/logo.png"
+      width="1113"
+      height="501"
+      alt="Aditya Birla Capital Health Insurance"
+      priority
+    />
+  </div>
+</header>
+
+<!-- Menu panel -->
+<dialog
+  #menu
+  id="site-menu"
+  class="site-menu"
+  aria-labelledby="site-menu-title"
+  (close)="onClosed()"
+  (click)="onDialogClick($event)"
+>
+  <div class="flex h-full flex-col gap-10 px-6 pt-6 pb-10 sm:px-10 lg:pt-12">
+    <div class="flex items-center justify-between">
+      <h2 id="site-menu-title" class="text-sm font-semibold tracking-[0.12em] text-ink-90 uppercase">Menu</h2>
+      <button
+        type="button"
+        class="-m-2 flex size-12 cursor-pointer items-center justify-center rounded-full text-red hover:bg-ivory"
+        aria-label="Close menu"
+        (click)="closeMenu()"
+      >
+        <svg class="size-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
+          <path d="M5 5l14 14M19 5L5 19" />
+        </svg>
+      </button>
+    </div>
+
+    <nav aria-label="Sections">
+      <ol class="flex flex-col">
+        @for (link of links(); track link.id; let i = $index) {
+          <li class="border-b border-ink-15">
+            <a
+              class="site-menu__link flex items-baseline gap-4 py-4 text-[1.5rem] leading-tight font-semibold lg:text-[1.75rem]"
+              [href]="'#' + link.id"
+              (click)="goTo($event, link.id)"
+            >
+              <span class="text-base font-medium text-red tabular-nums">0{{ i + 1 }}</span>
+              {{ link.label }}
+            </a>
+          </li>
+        }
+      </ol>
+    </nav>
+
+    <img class="mt-auto h-auto w-[130px]" ngSrc="/images/logo.png" width="1113" height="501" alt="" />
+  </div>
+</dialog>
