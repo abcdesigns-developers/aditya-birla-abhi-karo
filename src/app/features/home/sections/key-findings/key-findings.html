@@ -1,0 +1,61 @@
+<section class="kf overflow-x-clip bg-white text-ink" aria-labelledby="kf-title">
+  <!-- Desktop: the script adds .is-row; the cards sit in one row and turn over one at a time.
+       Otherwise (phones, no JS) the cards are listed, each showing its picture and its evidence. -->
+  <div class="kf__stage mx-auto flex max-w-[1440px] flex-col gap-10 px-6 py-18 sm:px-8 lg:px-10 lg:py-16 xl:px-16" data-anim="stage">
+    <h2 id="kf-title" class="text-[2.5rem] leading-[1.02] font-bold tracking-[-0.01em] text-red lg:text-[3.5rem]">
+      {{ heading() }}
+    </h2>
+
+    <div class="kf__view relative">
+      <ol class="kf__track mx-auto flex max-w-xl flex-col gap-6" role="list">
+        @for (card of cards; track card.num; let i = $index) {
+          <li class="kf__card relative" data-anim="card">
+            <article class="kf__flip" data-anim="flip" [attr.aria-labelledby]="'kf-' + card.num">
+              <!-- Front: title and picture. Pictures: KEY_FINDINGS in key-findings.data.ts -->
+              <div class="kf__face kf__front flex flex-col items-center text-center">
+                <h3 [id]="'kf-' + card.num" class="kf__title font-bold">{{ card.title }}</h3>
+                <div class="kf__pic flex w-full flex-1 items-center justify-center">
+                  <app-illustration
+                    class="kf__img block"
+                    [style.aspect-ratio]="card.pic.width + ' / ' + card.pic.height"
+                    [src]="card.pic.src"
+                    [width]="card.pic.width"
+                    [height]="card.pic.height"
+                    [label]="'Finding ' + card.num"
+                  />
+                </div>
+              </div>
+
+              <!-- Back: the evidence, on a white face with a rounded bottom over a red base -->
+              <div class="kf__face kf__back flex flex-col">
+                <div class="kf__sheet flex flex-1 flex-col items-center text-center">
+                  <!-- The title again for the eye; screen readers already have it from the front -->
+                  <p class="kf__back-title font-bold text-red" aria-hidden="true">{{ card.title }}</p>
+                  <span class="kf__rule block h-px bg-ink" aria-hidden="true"></span>
+                  <p class="kf__body">
+                    @for (part of card.parts; track $index) {
+                      @if (part.bold) {
+                        <strong class="font-semibold">{{ part.text }}</strong>
+                      } @else {
+                        {{ part.text }}
+                      }
+                    }
+                  </p>
+                </div>
+              </div>
+            </article>
+
+            <!-- Desktop row: the whole card opens it -->
+            <button
+              type="button"
+              class="kf__hit absolute inset-0 hidden cursor-pointer"
+              [attr.aria-pressed]="active() === i"
+              [attr.aria-label]="'Finding ' + (i + 1) + ': ' + card.title"
+              (click)="open(i)"
+            ></button>
+          </li>
+        }
+      </ol>
+    </div>
+  </div>
+</section>

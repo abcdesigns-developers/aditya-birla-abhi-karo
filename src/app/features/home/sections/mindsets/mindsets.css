@@ -129,9 +129,9 @@
   gap: 1.5rem;
 }
 
+/* Height follows each picture's own shape (its width and height in mindsets.data.ts) */
 .mind__icon {
   width: clamp(5rem, 9cqi, 8.5rem);
-  aspect-ratio: 1;
 }
 
 @media (min-width: 640px) {

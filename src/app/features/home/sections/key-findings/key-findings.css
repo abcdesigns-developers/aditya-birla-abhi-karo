@@ -1,0 +1,157 @@
+/* Only things Tailwind can't express nicely live here. */
+
+/* ---- Listed (phones, no JS): each card shows its title, picture and evidence ---- */
+
+.kf__card {
+  border: 1px solid var(--color-ink);
+  border-radius: 1rem;
+  background: var(--color-white);
+  box-shadow: 3px 5px 10px rgb(35 31 32 / 0.18);
+  overflow: hidden;
+}
+
+.kf__front {
+  padding: 1.75rem 1.5rem 0.5rem;
+  gap: 1rem;
+}
+
+.kf__title {
+  color: var(--color-red);
+  font-size: 1.375rem;
+  line-height: 1.15;
+}
+
+.kf__img {
+  width: min(60%, 14rem);
+}
+
+/* Pictures keep their whole shape */
+.kf__img ::ng-deep img {
+  object-fit: contain;
+}
+
+.kf__sheet {
+  padding: 1rem 1.5rem 1.75rem;
+}
+
+/* The title is already on the front */
+.kf__back-title {
+  display: none;
+}
+
+.kf__rule {
+  width: 45%;
+  margin-bottom: 1rem;
+}
+
+.kf__body {
+  font-size: 1rem;
+  line-height: 1.45;
+}
+
+/* ================================================================
+   DESKTOP ROW (the script adds .is-row), as in the report's slides.
+   --a is an OPEN card's width: every card is laid out at that size and
+   the script shows closed cards smaller (CLOSED_SCALE in key-findings.data.ts),
+   so a card never re-wraps while it grows. Each card has two faces:
+   the front (title, picture) and the back (the evidence); opening turns it over.
+   ================================================================ */
+@media (min-width: 1024px) {
+  .kf__stage.is-row {
+    /* Small enough that the open card and the lowered ones beside it fit one screen */
+    --a: clamp(19rem, min(23vw, calc((100svh - 12rem) / 1.55)), 25rem);
+    min-height: 100svh;
+    justify-content: center;
+  }
+
+  .is-row .kf__view {
+    height: calc(var(--a) * 1.55);
+  }
+
+  .is-row .kf__track {
+    display: block;
+    position: relative;
+    height: 100%;
+    max-width: none;
+    margin: 0;
+  }
+
+  /* Placed by the script around this point (cards further from the open one sit lower) */
+  .is-row .kf__card {
+    position: absolute;
+    top: 40%;
+    left: 50%;
+    width: var(--a);
+    border: 0;
+    border-radius: 1rem;
+    background: none;
+    box-shadow: none;
+    overflow: visible;
+    perspective: 1600px;
+  }
+
+  .is-row .kf__flip {
+    display: grid;
+    transform-style: preserve-3d;
+  }
+
+  /* Both faces in one place, back to back */
+  .is-row .kf__face {
+    grid-area: 1 / 1;
+    min-height: calc(var(--a) * 1.23);
+    border: 1px solid var(--color-ink);
+    border-radius: 1rem;
+    box-shadow: 3px 5px 10px rgb(35 31 32 / 0.18);
+    overflow: hidden;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+  }
+
+  .is-row .kf__front {
+    background: var(--color-white);
+    padding: 2rem 1.5rem 1.5rem;
+    gap: 1.25rem;
+  }
+
+  /* Shown at the closed size, so set larger here: about 16px on screen */
+  .is-row .kf__title {
+    color: var(--color-ink);
+    font-size: calc(var(--a) * 0.062);
+  }
+
+  .is-row .kf__img {
+    width: 72%;
+  }
+
+  .is-row .kf__back {
+    transform: rotateY(180deg);
+    background: linear-gradient(110deg, var(--color-red), var(--color-red-deep));
+  }
+
+  .is-row .kf__sheet {
+    margin-bottom: calc(var(--a) * 0.17);
+    padding: 2rem 1.75rem 1.75rem;
+    border-radius: 0 0 2.75rem 2.75rem;
+    background: var(--color-white);
+  }
+
+  .is-row .kf__back-title {
+    display: block;
+    font-size: clamp(1.2rem, 1.5vw, 1.5rem);
+    line-height: 1.15;
+  }
+
+  .is-row .kf__rule {
+    margin: 1rem 0;
+  }
+
+  .is-row .kf__body {
+    font-size: clamp(0.9rem, 1vw, 1.0625rem);
+  }
+
+  .is-row .kf__hit {
+    display: block;
+    z-index: 1;
+    border-radius: 1rem;
+  }
+}

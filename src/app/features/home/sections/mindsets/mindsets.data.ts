@@ -49,8 +49,8 @@ export interface MindsetDetail {
 /** Widest drawing: on phones every figure is scaled against this one */
 export const WIDEST = 567;
 
-/** Until the real files arrive the page shows a labelled placeholder in their place */
-const friction = (file: string) => ({ src: `/images/mindsets/frictions/${file}`, width: 600, height: 600 });
+/** A friction picture: file name and its real pixel size (keeps its shape) */
+const friction = (file: string, width: number, height: number) => ({ src: `/images/mindsets/frictions/${file}`, width, height });
 
 export const MINDSETS: Mindset[] = [
   {
@@ -88,10 +88,10 @@ export const MINDSETS: Mindset[] = [
         ],
       },
       frictions: [
-        { value: '87.2%', label: 'Family and home', pic: friction('family-home.png') },
-        { value: '71.1%', label: 'Phone', pic: friction('phone.png') },
-        { value: '49.3%', label: 'Me-time squeeze', pic: friction('me-time.png') },
-        { value: '46.7%', label: 'Not knowing how', pic: friction('not-knowing-how.png') },
+        { value: '87.2%', label: 'Family and home', pic: friction('family-home.png', 267, 216) },
+        { value: '71.1%', label: 'Phone', pic: friction('phone.png', 227, 218) },
+        { value: '49.3%', label: 'Me-time squeeze', pic: friction('me-time.png', 236, 242) },
+        { value: '46.7%', label: 'Not knowing how', pic: friction('not-knowing-how.png', 240, 219) },
       ],
     },
   },
