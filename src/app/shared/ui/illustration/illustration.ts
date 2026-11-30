@@ -13,7 +13,7 @@ import { Component, input, signal } from '@angular/core';
   template: `
     @if (!missing()) {
       <img
-        class="w-full h-3/5 object-contain"
+        class="w-full h-full object-cover"
         [ngSrc]="src()"
         [width]="width()"
         [height]="height()"

@@ -18,6 +18,8 @@ export interface StudyFact {
   description: string;
 }
 
+type Gsap = ReturnType<typeof useGsap>['gsap'];
+
 @Component({
   selector: 'app-what-we-found',
   templateUrl: './what-we-found.html',
@@ -60,13 +62,20 @@ export class WhatWeFound {
     return this.numberFormat.format(n);
   }
 
-  // ---- Counter ----
-  // `null` = show the real value. This is the default, so the number is
-  // correct with no JS, with reduced motion and for screen readers.
+  // ---- Counters ----
+  // `null` = show the real values. This is the default, so the numbers are
+  // correct with no JS and with reduced motion. Screen readers always get the
+  // real values from sr-only copies; the counting text is aria-hidden.
   private readonly current = signal<number | null>(null);
   protected readonly display = computed(() =>
     (this.current() ?? this.value()).toFixed(this.decimals()),
   );
+
+  /** What each fact's number shows while it counts up (`null` = its real value) */
+  private readonly factCounts = signal<(number | null)[]>([]);
+  protected factDisplay(i: number, fact: StudyFact): string {
+    return this.format(Math.round(this.factCounts()[i] ?? fact.value));
+  }
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
@@ -87,12 +96,11 @@ export class WhatWeFound {
         },
         (ctx) => {
           const { desktop } = ctx.conditions as { desktop: boolean };
-          if (desktop) this.animateDesktop(gsap);
-          else this.animateMobile(gsap);
+          this.animate(gsap, desktop);
           // Cleanup when the screen size changes or the component is destroyed
           return () => {
             this.current.set(null);
-            this.host.nativeElement.querySelector('[data-anim="facts"]')?.classList.remove('is-stacked');
+            this.factCounts.set([]);
           };
         },
         this.host.nativeElement,
@@ -105,86 +113,92 @@ export class WhatWeFound {
     });
   }
 
-  /** Number rises while it counts up from 0 */
-  private intro(gsap: ReturnType<typeof useGsap>['gsap'], tl: ReturnType<ReturnType<typeof useGsap>['gsap']['timeline']>) {
-    const q = gsap.utils.selector(this.host.nativeElement);
+  /**
+   * 1. The big number rises and counts up, then the caption follows line by line.
+   * 2. The Who / Where / What rows come in one after another: the rule under each
+   *    draws across, the icon draws itself, the number counts up and the text rises.
+   * On desktop the big number also drifts up a little as the section scrolls by.
+   */
+  private animate(gsap: Gsap, desktop: boolean) {
+    const root = this.host.nativeElement;
+    const q = gsap.utils.selector(root);
+    const section = root.querySelector('section');
+
+    // ---- 1. Big number + caption ----
     const counter = { v: 0 };
     this.current.set(0);
 
-    tl.from(q('[data-anim="number"]'), { yPercent: 0, autoAlpha: 0, duration: 1, ease: 'power3.out' })
+    gsap
+      .timeline({ scrollTrigger: { trigger: section, start: 'top 80%', once: true } })
+      .from(q('[data-anim="number"]'), {
+        autoAlpha: 0,
+        yPercent: 35,
+        scale: 0.92,
+        transformOrigin: '0% 100%',
+        duration: 1.2,
+        ease: 'expo.out',
+      })
       .to(
         counter,
-        { v: this.value(), duration: 1.2, ease: 'power2.out', onUpdate: () => this.current.set(counter.v) },
+        { v: this.value(), duration: 1.6, ease: 'power3.out', onUpdate: () => this.current.set(counter.v) },
         '<',
       )
-      .from(q('[data-anim="line"]'), { autoAlpha: 0, x: 24, duration: 0.6, ease: 'power3.out' }, '<0.3');
-  }
+      .from(
+        q('[data-anim="line"] > *'),
+        { autoAlpha: 0, y: 24, duration: 0.8, ease: 'power3.out', stagger: 0.12 },
+        '<0.35',
+      );
 
-  /**
-   * Desktop: the number, caption and first row play on their own as soon as
-   * the section comes into view, so it never looks empty. Then the section
-   * sticks while you scroll, and Who, Where, What slide up through one row.
-   */
-  private animateDesktop(gsap: ReturnType<typeof useGsap>['gsap']) {
-    const root = this.host.nativeElement;
-    const section = root.querySelector('section');
-    const q = gsap.utils.selector(root);
-    const list = root.querySelector('[data-anim="facts"]')!;
-    const facts = q('[data-anim="fact"]');
-
-    list.classList.add('is-stacked');
-    // Opacity (not visibility), so screen readers can still read every row
-    gsap.set(facts, { yPercent: 100, opacity: 0 });
-
-    // 1. Intro: plays by time (not scroll) the moment the section enters the screen
-    const intro = gsap.timeline({ scrollTrigger: { trigger: section, start: 'top 80%', once: true } });
-    this.intro(gsap, intro);
-    intro.to(facts[0], { yPercent: 0, opacity: 1, duration: 0.6, ease: 'power3.out' }, '<0.2');
-
-    // 2. Pinned and scroll-driven: swap the rows
-    const tl = gsap.timeline({
-      scrollTrigger: {
-        trigger: section,
-        start: 'top top',
-        end: `+=${facts.length * 70}%`,
-        pin: true,
-        scrub: 0.6,
-        anticipatePin: 1,
-      },
-    });
-
-    // Short hold on the first row before it moves
-    tl.to({}, { duration: 0.8 });
-
-    for (let i = 1; i < facts.length; i++) {
-      // Fixed start values, so this never fights the intro if you scroll fast
-      tl.fromTo(
-        facts[i - 1],
-        { yPercent: 0, opacity: 1 },
-        { yPercent: -100, opacity: 0, duration: 0.6, ease: 'power2.inOut', immediateRender: false },
-        i === 1 ? '>' : '+=0.8',
-      ).to(facts[i], { yPercent: 0, opacity: 1, duration: 0.6, ease: 'power2.inOut' }, '<');
+    if (desktop) {
+      // Gentle parallax; uses `y` (pixels) so it adds to the intro's yPercent instead of fighting it
+      gsap.to(q('[data-anim="number"]'), {
+        y: -40,
+        ease: 'none',
+        scrollTrigger: { trigger: section, start: 'top bottom', end: 'bottom top', scrub: true },
+      });
     }
 
-    // Short hold on the last row before the section scrolls away
-    tl.to({}, { duration: 0.6 });
-  }
+    // ---- 2. Facts ----
+    const list = q('[data-anim="facts"]')[0];
+    const rows = q('[data-anim="fact"]');
+    const facts = this.facts();
+    this.factCounts.set(facts.map(() => 0));
 
-  /** Mobile: no sticking; everything plays once as it comes into view. */
-  private animateMobile(gsap: ReturnType<typeof useGsap>['gsap']) {
-    const root = this.host.nativeElement;
-    const q = gsap.utils.selector(root);
+    gsap.set(list, { '--rule-top': 0 });
+    gsap.set(rows, { '--rule': 0 });
 
-    const tl = gsap.timeline({ scrollTrigger: { trigger: root.querySelector('section'), start: 'top 80%', once: true } });
-    this.intro(gsap, tl);
+    const tl = gsap.timeline({
+      defaults: { ease: 'power3.out' },
+      scrollTrigger: { trigger: list, start: desktop ? 'top 85%' : 'top 90%', once: true },
+    });
+    tl.to(list, { '--rule-top': 1, duration: 0.9, ease: 'power2.inOut' }, 0);
 
-    gsap.from(q('[data-anim="fact"]'), {
-      autoAlpha: 0,
-      y: 24,
-      duration: 0.7,
-      ease: 'power3.out',
-      stagger: 0.12,
-      scrollTrigger: { trigger: q('[data-anim="facts"]')[0], start: 'top 85%', once: true },
+    rows.forEach((row, i) => {
+      const r = gsap.utils.selector(row);
+      const at = 0.2 + i * 0.25;
+      // Shapes that draw: pathLength="1" in the template makes 1 = the whole outline
+      const strokes = r('[pathLength]');
+      gsap.set(strokes, { strokeDasharray: 1, strokeDashoffset: 1 });
+
+      const n = { v: 0 };
+      const target = facts[i]?.value ?? 0;
+
+      tl.to(row, { '--rule': 1, duration: 0.9, ease: 'power2.inOut' }, at)
+        .to(strokes, { strokeDashoffset: 0, duration: 1, ease: 'power2.inOut', stagger: 0.1 }, at)
+        .from(r('[data-anim="icon-fade"]'), { autoAlpha: 0, duration: 0.6 }, at + 0.5)
+        .from(r('[data-anim="label"]'), { autoAlpha: 0, x: -16, duration: 0.6 }, at + 0.1)
+        .from(r('[data-anim="value"]'), { autoAlpha: 0, yPercent: 40, duration: 0.8 }, at + 0.15)
+        .to(
+          n,
+          {
+            v: target,
+            duration: 1.4,
+            onUpdate: () => this.factCounts.update((all) => all.map((c, j) => (j === i ? n.v : c))),
+          },
+          at + 0.15,
+        )
+        .from(r('[data-anim="unit"]'), { autoAlpha: 0, x: -10, duration: 0.6 }, at + 0.4)
+        .from(r('[data-anim="desc"]'), { autoAlpha: 0, y: 20, duration: 0.8 }, at + 0.3);
     });
   }
 }

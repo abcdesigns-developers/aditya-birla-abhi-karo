@@ -2,7 +2,7 @@ import { Component, DestroyRef, ElementRef, afterNextRender, inject, input, sign
 import type { ScrollTrigger as Trigger } from 'gsap/ScrollTrigger';
 import { SplitText } from 'gsap/SplitText';
 import { prefersReducedMotion, refreshInPageOrder, useGsap } from '../../../../core/motion/gsap';
-import { Illustration } from '../../../../shared/ui/illustration/illustration';
+import { type Pic, PlacedPic } from '../../../../shared/ui/placed-pic/placed-pic';
 
 type SceneId = 'obesity' | 'access' | 'work' | 'mind';
 
@@ -18,39 +18,76 @@ interface Scene {
   later?: string;
 }
 
-/** One body drawing and where it sits in its card (see `bodies` below) */
-interface Figure {
-  src: string;
-  width: number;
-  height: number;
-  /** % of the card's height */
-  top: number;
-  /** % of the card's height */
-  size: number;
-}
-
 interface Body {
   label: string;
   before: string;
   after: string;
   bg: string;
-  from: Figure;
-  to: Figure;
+  from: Pic;
+  to: Pic;
 }
 
-/** Where the artwork lives (in /public). Swap the file names here if yours differ. */
-const ART = {
-  womanBefore: '/images/why-now/1.png',
-  womanAfter: '/images/why-now/3.png',
-  manBefore: '/images/why-now/2.png',
-  manAfter: '/images/why-now/4.png',
-  rural: '/images/why-now/5.png',
-  urban: '/images/why-now/6.png',
-  checkup: '/images/why-now/7.png',
-  phone: '/images/why-now/8.png',
-  mindBase: '/images/why-now/9.png',
-  mindFull: '/images/why-now/10.png',
-} as const;
+/** A scene picture's two steps */
+interface Pair {
+  before: Pic;
+  after: Pic;
+}
+
+/*
+ * ============================================================================
+ *  EVERY IMAGE IN THIS SECTION: file, size and position.
+ *
+ *  src            the file in /public
+ *  width, height  the file's real pixel size (keeps its proportions; leave as is
+ *                 unless you swap the file)
+ *  w              shown width,  % of its card/frame's width
+ *  h              shown height, % of its card/frame's height
+ *                 Give one of w / h and the other follows the drawing's shape.
+ *                 Give both and the drawing fits inside that box.
+ *  top            % of the card/frame's height from its TOP edge
+ *  bottom         % of the card/frame's height from its BOTTOM edge
+ *  left           % of the card/frame's width from its LEFT edge
+ *  right          % of the card/frame's width from its RIGHT edge
+ *
+ *  Use top OR bottom (neither = centred vertically) and left OR right
+ *  (neither = centred horizontally). Negative values let a drawing step out of
+ *  its card/frame on that side, e.g. top: -16 pokes 16% out above the frame.
+ *
+ *  Examples:
+ *    { ..., h: 120, bottom: 0, right: 5 }    sits on the bottom edge, 5% in from the right
+ *    { ..., w: 90, top: -10 }                 pokes 10% out above, centred horizontally
+ * ============================================================================
+ */
+
+/** Scene 1: the two body cards */
+const BODY_PICS = {
+  womanBefore: { src: '/images/why-now/1.png', width: 142, height: 560, top: 5, h: 119 },
+  womanAfter: { src: '/images/why-now/3.png', width: 172, height: 582, top: 5, h: 119 },
+  manBefore: { src: '/images/why-now/2.png', width: 207, height: 583, top: 5, h: 119 },
+  manAfter: { src: '/images/why-now/4.png', width: 207, height: 572, top: 5, h: 119 },
+} satisfies Record<string, Pic>;
+
+/** Scene 2: the rural / urban cards */
+const REGION_PICS = {
+  rural: { src: '/images/why-now/5.png', width: 564, height: 590, w: 90, h: 90 },
+  urban: { src: '/images/why-now/6.png', width: 438, height: 550, w: 90, h: 90 },
+} satisfies Record<string, Pic>;
+
+/** Scene 3: check-up, then the phone at bedtime (in the rounded frame) */
+const WORK_PICS: Pair = {
+  before: { src: '/images/why-now/7.png', width: 330, height: 504, top: 0, h: 120 },
+  // Inside the red circle (moves with it) and cropped to it: its %s are of the CIRCLE, not the frame.
+  // The bottom runs past the circle and is cut off, as in the report.
+  after: { src: '/images/why-now/8.png', width: 559, height: 581, top: 12, w: 94 },
+};
+
+/** Scene 4: the man at his desk, then with the pressures around him (in the rounded frame) */
+const MIND_PICS: Pair = {
+  // 8% in from the frame's left edge
+  before: { src: '/images/why-now/9.png', width: 300, height: 400, top: 11, h: 90, right: 20 },
+  // 5% in from the frame's right edge
+  after: { src: '/images/why-now/10.png', width: 680, height: 438, top: 0, w: 88, right: 5 },
+};
 
 type Gsap = ReturnType<typeof useGsap>['gsap'];
 type ScrollTriggerStatic = ReturnType<typeof useGsap>['ScrollTrigger'];
@@ -59,47 +96,42 @@ type Vars = Record<string, unknown>;
 
 @Component({
   selector: 'app-why-now',
-  imports: [Illustration],
+  imports: [PlacedPic],
   templateUrl: './why-now.html',
   styleUrl: './why-now.css',
 })
 export class WhyNow {
   readonly heading = input('Why this report now?');
 
-  protected readonly art = ART;
-
-  /** Scene 1: obesity, NFHS-5 -> NFHS-6 */
-  /**
-   * Each figure is sized by its HEIGHT, so wide and narrow drawings stand equally tall.
-   * Adjust per image, in % of the card's height:
-   *   top    = gap between the card's top edge and the head
-   *   height = head to feet (over 100 makes the feet step out of the card)
-   * width / height are the image file's real pixel size.
-   */
+  /** Scene 1: obesity, NFHS-5 -> NFHS-6 (pictures: BODY_PICS above) */
   protected readonly bodies: Body[] = [
     {
       label: 'Woman',
       before: '24.0%',
       after: '30.7%',
       bg: 'bg-red',
-      from: { src: ART.womanBefore, width: 142, height: 560, top: 5, size: 119 },
-      to: { src: ART.womanAfter, width: 172, height: 582, top: 5, size: 119 },
+      from: BODY_PICS.womanBefore,
+      to: BODY_PICS.womanAfter,
     },
     {
       label: 'Man',
       before: '22.9%',
       after: '27.3%',
       bg: 'bg-red-deep',
-      from: { src: ART.manBefore, width: 207, height: 583, top: 5, size: 119 },
-      to: { src: ART.manAfter, width: 207, height: 572, top: 5, size: 119 },
+      from: BODY_PICS.manBefore,
+      to: BODY_PICS.manAfter,
     },
   ];
 
-  /** Scene 2: people with any health scheme, 2017-18 -> 2025 */
+  /** Scene 2: people with any health scheme, 2017-18 -> 2025 (pictures: REGION_PICS above) */
   protected readonly regions = [
-    { label: 'Rural India', before: '14.1%', after: '47.4%', art: ART.rural },
-    { label: 'Urban India', before: '19.1%', after: '44.3%', art: ART.urban },
+    { label: 'Rural India', before: '14.1%', after: '47.4%', pic: REGION_PICS.rural },
+    { label: 'Urban India', before: '19.1%', after: '44.3%', pic: REGION_PICS.urban },
   ];
+
+  /** Scenes 3 and 4 (pictures: WORK_PICS / MIND_PICS above) */
+  protected readonly work = WORK_PICS;
+  protected readonly mind = MIND_PICS;
 
   protected readonly scenes: Scene[] = [
     {
@@ -390,12 +422,16 @@ export class WhyNow {
     const tl = gsap.timeline();
     const starts = [0];
     const lands: number[] = [];
+    // When each scene's title starts rising in: from then on its line is the current one
+    const arrives = [0];
     scenes.forEach((s, i) => {
       if (i > 0) {
         starts.push(tl.duration() + 0.5);
+        const copy = this.enterCopy(gsap, s);
         tl.add(this.leave(gsap, scenes[i - 1]), '+=0.5')
-          .add(this.enterCopy(gsap, s), '>-0.15')
+          .add(copy, '>-0.15')
           .add(this.enterVisual(gsap, s), '<0.1');
+        arrives.push(copy.startTime());
       }
       // Fully in, before its change plays: where a click on its line lands
       lands.push(tl.duration());
@@ -433,8 +469,16 @@ export class WhyNow {
     const offset = tl.startTime();
     const duration = all.duration();
     const at = lands.map((land) => offset + land);
-    // A scene counts as current from halfway through its hand-over
-    const from = lands.map((land, i) => offset + ((starts[i] ?? 0) + land) / 2);
+    // A scene counts as current from the moment its title starts rising in
+    const from = arrives.map((arrive, i) => (i === 0 ? 0 : offset + arrive));
+
+    // Follow the timeline itself, not the scroll position: the scrub trails the scroll a little,
+    // so this keeps the open line in step with the scene actually on screen.
+    all.eventCallback('onUpdate', () => {
+      const t = all.time();
+      const current = from.reduce((found, f, i) => (t >= f ? i : found), 0);
+      if (current !== this.activeScene()) this.activeScene.set(current);
+    });
 
     const st = ScrollTrigger.create({
       trigger: section,
@@ -442,11 +486,6 @@ export class WhyNow {
       end: `+=${arriveDistance + pinnedDistance}%`,
       scrub: 0.6,
       animation: all,
-      onUpdate: (self) => {
-        const t = self.progress * duration;
-        const current = from.reduce((found, f, i) => (t >= f ? i : found), 0);
-        if (current !== this.activeScene()) this.activeScene.set(current);
-      },
     });
 
     this.nav = { st, duration, lands: at };

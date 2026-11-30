@@ -39,6 +39,32 @@
   width: min(100%, 26rem);
 }
 
+/* Flying pillow: one file, pillow at the top and its shadow near the bottom.
+   --pl-cut is where the file is split between the two (% of its height). */
+.pl__flyer-body,
+.pl__flyer-shadow {
+  --pl-cut: 70%;
+}
+
+.pl__flyer-body {
+  clip-path: inset(0 0 calc(100% - var(--pl-cut)) 0);
+}
+
+.pl__flyer-shadow {
+  clip-path: inset(var(--pl-cut) 0 0 0);
+}
+
+/* "By gender" table: the group pictures and the rings share one size */
+.pl__disc {
+  width: clamp(5rem, 9vw, 8.5rem);
+}
+
+/* Stacked step pictures: without the script (no JS, reduced motion) only the final one shows.
+   When animating, the script's inline opacity takes over. */
+.pl__shot:not(:last-child) {
+  opacity: 0;
+}
+
 @media (min-width: 1024px) {
   .pl__slide {
     border-radius: 2.5rem;
@@ -85,17 +111,47 @@
     border-radius: 0;
   }
 
+  /* Two rows of discs must fit in the card on short screens too */
+  .is-horizontal .pl__disc {
+    width: clamp(4.5rem, min(9vw, calc((100svh - 26rem) / 2)), 8.5rem);
+  }
+
   /* Keep pictures inside the card's height */
   .is-horizontal .pl__art {
     width: min(100%, calc(100svh - 22rem), 26rem);
   }
 
-  /* Numbered reasons share one place and replace each other */
-  .is-horizontal .pl__stack {
+  /* ---- Numbered reasons ("It is lost in two ways."), as in the report ----
+     Left: the title, the current reason's text right under it.
+     Right: the current reason's picture, beside both.
+     The reasons share these two places and replace each other. */
+  .is-horizontal .pl__ways {
     display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    grid-template-rows: auto 1fr;
+    column-gap: 2.5rem;
+    row-gap: 2.5rem;
+    align-content: center;
   }
 
-  .is-horizontal .pl__stack > * {
+  .is-horizontal .pl__ways-title {
     grid-area: 1 / 1;
+    align-self: end;
+  }
+
+  /* Unwrap the reasons, so their text and picture can go into the grid above */
+  .is-horizontal .pl__stack,
+  .is-horizontal .pl__way {
+    display: contents;
+  }
+
+  .is-horizontal .pl__way-text {
+    grid-area: 2 / 1;
+    align-self: start;
+  }
+
+  .is-horizontal .pl__way-art {
+    grid-area: 1 / 2 / 3 / 3;
+    align-self: center;
   }
 }

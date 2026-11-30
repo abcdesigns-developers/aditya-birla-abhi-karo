@@ -93,36 +93,45 @@
                           </ul>
                         </div>
 
-                        <div class="pl__art relative mx-auto aspect-square lg:col-span-5" data-step="0" aria-hidden="true">
-                          <span class="absolute inset-[8%_14%_10%_2%] rounded-full border border-ink bg-red"></span>
-                          <app-illustration
-                            class="absolute inset-0 [&_img]:size-full"
-                            [src]="s.art.src"
-                            [width]="s.art.width"
-                            [height]="s.art.height"
-                            [label]="s.art.label"
-                          />
+                        <!-- One picture per step (arts in pillars.data.ts, with each one's size and position):
+                             picture n fades in with step n and fades out (data-leave) as the next one fades in. -->
+                        <div class="pl__art relative mx-auto aspect-square lg:col-span-5" aria-hidden="true">
+                          <span class="absolute inset-[8%_14%_10%_2%] rounded-full border border-ink bg-red" data-step="0"></span>
+                          @for (a of s.arts; track $index; let i = $index, last = $last) {
+                            <app-placed-pic
+                              class="pl__shot"
+                              [pic]="a"
+                              [label]="a.label"
+                              [attr.data-step]="i"
+                              [attr.data-leave]="last ? null : i + 1"
+                              data-how="fade"
+                              data-swap
+                            />
+                          }
                         </div>
                       </div>
                     }
 
                     <!-- 2. Numbered reasons. On desktop they share one place and replace each other. -->
                     @case ('ways') {
-                      <div class="flex flex-col gap-8">
+                      <!-- Desktop (.is-horizontal): title + reason text on the left, one under the other;
+                           the picture on the right, beside both (see .pl__ways in pillars.css).
+                           Elsewhere: title, then each reason with its picture underneath. -->
+                      <div class="pl__ways flex flex-col gap-8">
                         <h4
-                          class="text-[2rem] leading-none font-bold tracking-[-0.01em] text-red lg:text-[clamp(2.5rem,3.6vw,3.25rem)]"
+                          class="pl__ways-title text-[2rem] leading-none font-bold tracking-[-0.01em] text-red lg:text-[clamp(2.5rem,3.6vw,3.25rem)]"
                           data-step="0"
                         >
                           {{ s.title }}
                         </h4>
                         <div class="pl__stack flex flex-col gap-12">
                           @for (way of s.ways; track way.title; let i = $index, last = $last) {
-                            <div
-                              class="grid gap-8 lg:grid-cols-12 lg:items-center lg:gap-10"
-                              [attr.data-step]="i"
-                              [attr.data-leave]="last ? null : i + 1"
-                            >
-                              <div class="flex gap-4 lg:col-span-7 lg:gap-6">
+                            <div class="pl__way grid gap-8">
+                              <div
+                                class="pl__way-text flex gap-4 lg:gap-6"
+                                [attr.data-step]="i"
+                                [attr.data-leave]="last ? null : i + 1"
+                              >
                                 <span
                                   class="font-display text-[5.5rem] leading-[0.8] font-bold text-ink-15 lg:text-[9rem]"
                                   aria-hidden="true"
@@ -130,21 +139,26 @@
                                 >
                                 <div class="flex flex-col gap-3">
                                   <h5 class="text-xl leading-tight font-semibold lg:text-[1.625rem]">{{ way.title }}</h5>
-                                  <p class="text-base leading-[1.5] text-ink-90 lg:text-lg">{{ way.body }}</p>
+                                  <p class="text-base leading-[1.5] text-ink lg:text-lg">{{ way.body }}</p>
                                 </div>
                               </div>
 
-                              <div class="pl__art relative mx-auto aspect-square lg:col-span-5" aria-hidden="true">
+                              <div
+                                class="pl__art pl__way-art relative mx-auto aspect-square"
+                                aria-hidden="true"
+                                [attr.data-step]="i"
+                                [attr.data-leave]="last ? null : i + 1"
+                              >
+                                <!-- Size and position: the shot(...) in pillars.data.ts.
+                                     With a circle, the picture sits INSIDE it and is cropped to it,
+                                     so its %s are of the circle. -->
                                 @if (way.circle) {
-                                  <span class="absolute inset-[2%] rounded-full border border-ink bg-red"></span>
+                                  <span class="absolute inset-[2%] overflow-hidden rounded-full border border-ink bg-red">
+                                    <app-placed-pic [pic]="way.art" [label]="way.art.label" />
+                                  </span>
+                                } @else {
+                                  <app-placed-pic [pic]="way.art" [label]="way.art.label" />
                                 }
-                                <app-illustration
-                                  class="absolute inset-[6%] [&_img]:size-full"
-                                  [src]="way.art.src"
-                                  [width]="way.art.width"
-                                  [height]="way.art.height"
-                                  [label]="way.art.label"
-                                />
                               </div>
                             </div>
                           }
@@ -157,7 +171,7 @@
                       <div class="grid gap-10 lg:grid-cols-12 lg:items-center lg:gap-10">
                         <div class="flex flex-col gap-5 lg:col-span-7">
                           <h4
-                            class="text-[2rem] leading-none font-bold tracking-[-0.01em] text-red lg:text-[clamp(2.5rem,3.6vw,3.25rem)]"
+                            class="text-[2rem] leading-none font-bold tracking-[-0.01em] text-red lg:text-[clamp(2.5rem,3.2vw,3.25rem)] lg:whitespace-nowrap"
                             data-step="0"
                           >
                             {{ s.title }}
@@ -196,27 +210,27 @@
                         </div>
 
                         <div class="pl__art relative mx-auto aspect-square lg:col-span-5" aria-hidden="true">
+                          <!-- Circle size and position: art.circle in pillars.data.ts -->
                           <span
-                            class="absolute bottom-[6%] left-[10%] aspect-square w-[58%] rounded-full border border-ink bg-red"
+                            class="absolute aspect-square rounded-full border border-ink bg-red"
+                            [style.width.%]="s.art.circle.w"
+                            [style.left.%]="s.art.circle.left"
+                            [style.bottom.%]="s.art.circle.bottom"
                             data-step="0"
                           ></span>
-                          <app-illustration
-                            class="absolute bottom-0 left-[4%] h-[80%] w-[50%] [&_img]:size-full"
-                            data-step="0"
-                            [src]="s.art.person.src"
-                            [width]="s.art.person.width"
-                            [height]="s.art.person.height"
-                            [label]="s.art.person.label"
-                          />
-                          <app-illustration
-                            class="absolute top-[2%] right-0 h-[38%] w-[48%] [&_img]:size-full"
+                          <!-- Size and position: the shot(...)s in pillars.data.ts -->
+                          <app-placed-pic data-step="0" [pic]="s.art.person" [label]="s.art.person.label" />
+                          <!-- The flyer file holds the pillow AND its shadow on the ground. It is shown twice,
+                               each copy cut to one part (see .pl__flyer-* in pillars.css): the shadow stays on
+                               the ground and grows in, while the pillow flies in above it. -->
+                          <app-placed-pic
+                            class="pl__flyer-shadow"
                             data-step="1"
-                            data-how="fly"
-                            [src]="s.art.flyer.src"
-                            [width]="s.art.flyer.width"
-                            [height]="s.art.flyer.height"
-                            [label]="s.art.flyer.label"
+                            data-how="shadow"
+                            [pic]="s.art.flyer"
+                            [style.--placed-pic-y]="-s.art.shadowUp + '%'"
                           />
+                          <app-placed-pic class="pl__flyer-body" data-step="1" data-how="fly" [pic]="s.art.flyer" [label]="s.art.flyer.label" />
                         </div>
                       </div>
                     }
@@ -236,9 +250,10 @@
                       </div>
                     }
 
-                    <!-- 4. Table; rows appear one by one -->
+                    <!-- 4. Table by group: picture, head count, one ring per percentage.
+                         Each row appears in its own step; its rings tilt flat while their red arcs draw. -->
                     @case ('groups') {
-                      <div class="flex flex-col gap-8">
+                      <div class="flex flex-col gap-6 lg:gap-8">
                         <h4
                           class="text-[2rem] leading-none font-bold tracking-[-0.01em] text-red lg:text-[clamp(2.5rem,3.6vw,3.25rem)]"
                           [id]="'pl-' + s.id + '-title'"
@@ -246,28 +261,120 @@
                         >
                           {{ s.title }}
                         </h4>
-                        <!-- Scrolls sideways on small screens; focusable so keyboard users can scroll it too -->
+                        <!-- Scrolls sideways on small screens only (focusable so keyboard users can scroll it too).
+                             Never up/down: rows and rings that are still animating in would add a vertical scrollbar.
+                             From lg up the table fits, so nothing is clipped while the rings tilt. -->
                         <div
-                          class="overflow-x-auto"
+                          class="overflow-x-auto overflow-y-hidden py-2 lg:overflow-visible"
                           role="region"
                           tabindex="0"
                           [attr.aria-labelledby]="'pl-' + s.id + '-title'"
-                          data-step="0"
                         >
-                          <table class="w-full min-w-[640px] border-collapse text-left">
-                            <thead>
+                          <table class="w-full min-w-[720px] border-collapse text-center">
+                            <thead data-step="0">
                               <tr>
                                 @for (col of s.columns; track col) {
-                                  <th scope="col" class="pr-6 pb-4 align-bottom font-semibold lg:text-lg">{{ col }}</th>
+                                  <th scope="col" class="px-3 pb-3 align-bottom font-semibold lg:text-xl">{{ col }}</th>
                                 }
                               </tr>
                             </thead>
                             <tbody>
-                              @for (row of s.rows; track row.group) {
-                                <tr data-step="1">
-                                  <th scope="row" class="py-4 pr-6 font-semibold lg:py-6 lg:text-lg">{{ row.group }}</th>
-                                  @for (cell of row.cells; track $index) {
-                                    <td class="py-4 pr-6 tabular-nums lg:py-6 lg:text-lg">{{ cell }}</td>
+                              @for (row of s.rows; track row.group; let r = $index) {
+                                <tr>
+                                  <th scope="row" class="px-3 py-2 font-semibold" [attr.data-step]="r + 1">
+                                    <span class="sr-only">{{ row.group }}</span>
+                                    <!-- Size and position of the picture: the shot(...) in pillars.data.ts -->
+                                    <span
+                                      class="pl__disc relative mx-auto block aspect-square"
+                                      aria-hidden="true"
+                                    >
+                                      <app-placed-pic [pic]="row.art" [label]="row.art.label" />
+                                    </span>
+                                  </th>
+                                  <td
+                                    class="px-3 py-2 text-[2.5rem] leading-none tabular-nums lg:text-[clamp(2.5rem,3.6vw,3.5rem)]"
+                                    [attr.data-step]="r + 1"
+                                  >
+                                    {{ row.count }}
+                                  </td>
+                                  @for (v of row.shares; track $index) {
+                                    <td class="px-3 py-2">
+                                      @if (row.look === '3d') {
+                                        <!-- Solid ring, tilted back, the number underneath (as in the report).
+                                             The same ring is drawn tilted, then repeated a little lower for each
+                                             unit of depth (bottom first): the copies show as its side and its inner wall.
+                                             Tilt and depth: ring3d in pillars.ts -->
+                                        <span
+                                          class="pl__disc relative mx-auto flex flex-col items-center gap-1"
+                                          [attr.data-step]="r + 1"
+                                          data-how="ring3d"
+                                        >
+                                          <svg class="w-full overflow-visible" [attr.viewBox]="ring3d.viewBox" aria-hidden="true">
+                                            @for (d of ring3d.depths; track d; let last = $last; let first = $first) {
+                                              <g [attr.transform]="'translate(0 ' + d + ')'">
+                                                <g [attr.transform]="ring3d.tilt">
+                                                  <!-- Band: white on top, grey down the side -->
+                                                  <circle
+                                                    cx="50"
+                                                    cy="50"
+                                                    r="38.75"
+                                                    fill="none"
+                                                    stroke-width="21.5"
+                                                    [class]="last ? 'stroke-white' : 'stroke-ink-15'"
+                                                  />
+                                                  <!-- Red arc, clockwise from the top -->
+                                                  <circle
+                                                    cx="50"
+                                                    cy="50"
+                                                    r="38.75"
+                                                    fill="none"
+                                                    class="stroke-red"
+                                                    stroke-width="21.5"
+                                                    pathLength="100"
+                                                    transform="rotate(-90 50 50)"
+                                                    [attr.stroke-dasharray]="v + ' 100'"
+                                                    [attr.data-to]="v"
+                                                    data-arc
+                                                  />
+                                                  <!-- Outlines on the bottom and top faces only -->
+                                                  @if (first || last) {
+                                                    <circle cx="50" cy="50" r="28" fill="none" class="stroke-ink" vector-effect="non-scaling-stroke" />
+                                                    <circle cx="50" cy="50" r="49.5" fill="none" class="stroke-ink" vector-effect="non-scaling-stroke" />
+                                                  }
+                                                </g>
+                                              </g>
+                                            }
+                                          </svg>
+                                          <span class="text-base tabular-nums lg:text-xl">{{ v.toFixed(1) }}%</span>
+                                        </span>
+                                      } @else {
+                                      <span
+                                        class="pl__disc relative mx-auto grid aspect-square place-items-center"
+                                        [attr.data-step]="r + 1"
+                                        data-how="ring"
+                                      >
+                                        <!-- Ring: white band with ink outlines; the red arc runs clockwise from the top -->
+                                        <svg class="absolute inset-0 size-full -rotate-90 overflow-visible" viewBox="0 0 100 100" aria-hidden="true">
+                                          <circle cx="50" cy="50" r="49.5" class="fill-white" />
+                                          <circle
+                                            cx="50"
+                                            cy="50"
+                                            r="38.75"
+                                            fill="none"
+                                            class="stroke-red"
+                                            stroke-width="21.5"
+                                            pathLength="100"
+                                            [attr.stroke-dasharray]="v + ' 100'"
+                                            [attr.data-to]="v"
+                                            data-arc
+                                          />
+                                          <circle cx="50" cy="50" r="28" fill="none" class="stroke-ink" vector-effect="non-scaling-stroke" />
+                                          <circle cx="50" cy="50" r="49.5" fill="none" class="stroke-ink" vector-effect="non-scaling-stroke" />
+                                        </svg>
+                                        <span class="relative text-base tabular-nums lg:text-xl">{{ v.toFixed(1) }}%</span>
+                                      </span>
+                                      }
+                                    </td>
                                   }
                                 </tr>
                               }

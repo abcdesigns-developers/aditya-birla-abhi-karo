@@ -1,0 +1,177 @@
+<section class="bg-white text-ink" aria-labelledby="mindsets-title">
+  <!-- Desktop + motion: the script adds .is-stacked and the story plays on one stage while the section sticks.
+       Otherwise (phones, reduced motion, no JS) the line-up comes first and the findings are listed under it. -->
+  <div
+    class="mind__stage mx-auto flex max-w-[1440px] flex-col gap-14 px-6 py-18 sm:px-8 lg:gap-12 lg:px-10 lg:py-16 xl:px-16"
+    data-anim="stage"
+  >
+    <h2
+      id="mindsets-title"
+      class="text-[2.5rem] leading-[1.02] font-bold tracking-[-0.01em] text-red lg:text-[3.5rem]"
+      data-anim="heading"
+    >
+      {{ heading() }}
+    </h2>
+
+    <div class="mind__canvas relative mx-auto w-full">
+      <!-- The four people on one ground line (two rows of two on phones).
+           Drawings, sign positions and where they stand: mindsets.data.ts -->
+      <ul class="mind__row relative mx-auto grid w-full max-w-[1100px]" role="list" data-anim="row">
+        @for (m of mindsets; track m.id) {
+          <li
+            class="mind__item relative flex items-end justify-center"
+            data-anim="item"
+            [style.--w]="m.width"
+            [style.--h]="m.height"
+            [style.--sink]="m.sink"
+            [style.--widest]="widest"
+          >
+            <div class="mind__fig relative" [style.aspect-ratio]="m.width + ' / ' + m.height" data-anim="person">
+              <app-illustration class="size-full" [src]="m.src" [width]="m.width" [height]="m.height" [label]="m.lines.join(' ')" />
+
+              <!-- The words on the sign: real text, laid over the board in the drawing -->
+              <p
+                class="mind__sign absolute flex items-center leading-[1.1] font-bold"
+                [class.mind__sign--start]="m.alignStart"
+                [class.text-white]="m.dark"
+                [style.left.%]="(m.sign.x / m.width) * 100"
+                [style.top.%]="(m.sign.y / m.height) * 100"
+                [style.width.%]="(m.sign.w / m.width) * 100"
+                [style.height.%]="(m.sign.h / m.height) * 100"
+              >
+                <span data-anim="words">
+                  @for (line of m.lines; track $index) {
+                    <span class="block">{{ line }}</span>
+                  }
+                </span>
+              </p>
+            </div>
+
+            <!-- Phones: each pair stands on its own line -->
+            <span class="mind__ground mind__ground--pair absolute inset-x-0 bottom-0 h-px origin-left bg-ink" data-anim="ground" aria-hidden="true"></span>
+          </li>
+        }
+
+        <!-- Desktop: one line under all four, a little wider than the group -->
+        <span class="mind__ground mind__ground--all absolute bottom-0 hidden h-px origin-left bg-ink" data-anim="ground" aria-hidden="true"></span>
+      </ul>
+
+      <!-- Findings for each mindset that has them -->
+      @for (m of mindsets; track m.id) {
+        @if (m.detail; as d) {
+          <article class="mind__detail flex flex-col" [attr.data-detail]="m.id" [attr.aria-labelledby]="'mind-' + m.id">
+            <h3 [id]="'mind-' + m.id" class="mind__name text-[1.75rem] leading-[1.1] font-bold">{{ m.lines.join(' ') }}</h3>
+
+            <!-- Top: share and gap (desktop story only), then the share in a red box with their quote -->
+            <div class="mind__top">
+              <div class="mind__overview relative grid grid-cols-2" data-panel="overview">
+                <p class="mind__label">Share of people</p>
+                <p class="mind__label">Intent-action gap</p>
+                <!-- Runs from the sign across both figures -->
+                <span class="mind__link-wide col-span-2 my-[0.4em] h-px origin-left bg-ink" data-anim="link" aria-hidden="true"></span>
+                <p class="mind__big text-red tabular-nums">{{ d.share }}</p>
+                <p class="mind__big text-red tabular-nums">{{ d.gap }}</p>
+              </div>
+
+              <div class="mind__head relative flex flex-wrap items-center gap-x-[1.25em] gap-y-3" data-panel="head">
+                <!-- Joins the sign to the red box -->
+                <span class="mind__link absolute top-1/2 right-full h-px origin-left bg-ink" data-anim="link" aria-hidden="true"></span>
+                <p class="mind__big mind__box bg-red px-[0.4em] py-[0.18em] text-white tabular-nums">
+                  {{ d.share }}<span class="sr-only"> of people</span>
+                </p>
+                <p class="mind__quote">{{ d.quote }}</p>
+              </div>
+            </div>
+
+            <!-- Body: one panel at a time in the desktop story -->
+            <div class="mind__body">
+              <!-- Who they are -->
+              <div class="mind__panel flex flex-col" data-panel="who">
+                <h4 class="mind__kicker text-red">Who</h4>
+                <ul class="flex flex-col" role="list">
+                  @for (row of d.who.rows; track $index) {
+                    <li class="mind__who grid items-center gap-x-6 gap-y-2 border-b border-ink py-[0.6em]">
+                      <span class="mind__small">{{ row.text }}</span>
+                      <!-- The share, as a dot along a track (the number is in the text) -->
+                      <span class="relative block h-[0.5em] rounded-full bg-ink-15" aria-hidden="true">
+                        <span
+                          class="mind__dot absolute top-1/2 rounded-full border border-ink bg-red"
+                          [style.left.%]="row.value"
+                          [attr.data-to]="row.value"
+                        ></span>
+                      </span>
+                    </li>
+                  }
+                </ul>
+                <p class="mind__small mt-[0.9em]">{{ d.who.note }}</p>
+                <div class="flex flex-wrap gap-x-[3em] gap-y-4">
+                  @for (age of d.who.ages; track age.label) {
+                    <p class="flex flex-col items-start">
+                      <span class="mind__big text-red tabular-nums">{{ age.value }}</span>
+                      <span class="mind__tag bg-red px-[0.8em] py-[0.25em] font-semibold text-white">{{ age.label }}</span>
+                    </p>
+                  }
+                </div>
+              </div>
+
+              <!-- What they do -->
+              <div class="mind__panel flex flex-col" data-panel="action">
+                <div class="mind__action grid items-end gap-x-6 gap-y-3">
+                  <div>
+                    <h4 class="mind__kicker text-red">Action</h4>
+                    <p class="mind__small">{{ d.action.text }}</p>
+                  </div>
+                  <!-- Follow-through and gap, as one bar (the numbers are in the text) -->
+                  <div aria-hidden="true">
+                    <p class="mind__small flex justify-between px-[0.6em]">
+                      <span [style.width.%]="d.action.follow" class="text-center">Follow-through</span><span>Gap</span>
+                    </p>
+                    <div class="mind__small relative mt-1 flex overflow-hidden rounded-full font-semibold tabular-nums">
+                      <span class="bg-ink-15 py-[0.2em] pl-[0.8em]" [style.width.%]="d.action.follow">{{ d.action.follow }}%</span>
+                      <span class="flex-1 bg-red py-[0.2em] pr-[0.8em] text-right text-white">{{ d.gap }}</span>
+                      <span class="absolute inset-0 origin-right bg-white" data-wipe style="transform: scaleX(0)"></span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="mind__stats grid border-y border-ink">
+                  @for (s of d.action.stats; track s.value) {
+                    <p class="flex flex-col py-[0.8em]">
+                      @if (s.lead) {
+                        <span class="mind__small font-semibold">{{ s.lead }}</span>
+                      }
+                      <span class="mind__big text-red tabular-nums">{{ s.value }}</span>
+                      <span class="mind__small">{{ s.label }}</span>
+                    </p>
+                  }
+                </div>
+              </div>
+
+              <!-- What gets in their way -->
+              <div class="mind__panel flex flex-col" data-panel="frictions">
+                <h4 class="mind__kicker text-red">Top frictions</h4>
+                <ul class="mind__frictions grid" role="list">
+                  @for (f of d.frictions; track f.label) {
+                    <li class="flex items-center gap-[1em]">
+                      <app-illustration
+                        class="mind__icon shrink-0"
+                        [src]="f.pic.src"
+                        [width]="f.pic.width"
+                        [height]="f.pic.height"
+                        [label]="f.label"
+                      />
+                      <p class="flex flex-col">
+                        <span class="mind__big text-red tabular-nums">{{ f.value }}</span>
+                        <span class="mind__small">{{ f.label }}</span>
+                      </p>
+                    </li>
+                  }
+                </ul>
+              </div>
+            </div>
+          </article>
+        }
+      }
+    </div>
+  </div>
+</section>

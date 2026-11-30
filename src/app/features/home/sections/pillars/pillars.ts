@@ -1,12 +1,20 @@
 import { Component, DestroyRef, ElementRef, afterNextRender, computed, inject, input, signal } from '@angular/core';
 import type { ScrollTrigger as Trigger } from 'gsap/ScrollTrigger';
 import { prefersReducedMotion, refreshInPageOrder, useGsap } from '../../../../core/motion/gsap';
-import { Illustration } from '../../../../shared/ui/illustration/illustration';
+import { PlacedPic } from '../../../../shared/ui/placed-pic/placed-pic';
 import { PILLARS, Pillar, PillarId } from './pillars.data';
 
 type Gsap = ReturnType<typeof useGsap>['gsap'];
 type ScrollTriggerStatic = ReturnType<typeof useGsap>['ScrollTrigger'];
 type Timeline = ReturnType<Gsap['timeline']>;
+
+/*
+ * The solid, tilted rings of a '3d' row in the "by gender" table (as in the report).
+ * The flat 100 x 100 ring is squashed to look tilted back and turned a little
+ * (its right side higher), then drawn once per unit of DEPTH, from the bottom up.
+ */
+const RING_TILT = { turn: -16, squash: 0.58, centreY: 38 };
+const RING_DEPTH = 12;
 
 /** Desktop only: the pinned scroll, and where in its timeline each area starts */
 interface Horizontal {
@@ -18,7 +26,7 @@ interface Horizontal {
 
 @Component({
   selector: 'app-pillars',
-  imports: [Illustration],
+  imports: [PlacedPic],
   templateUrl: './pillars.html',
   styleUrl: './pillars.css',
 })
@@ -31,6 +39,13 @@ export class Pillars {
   protected readonly active = computed(
     () => this.current() ?? this.pillars().find((p) => p.slides.length)?.id ?? null,
   );
+
+  /** For the template: the 3D ring's tilt, its depths from the bottom face (deepest) to the top face (0), and its box */
+  protected readonly ring3d = {
+    tilt: `translate(50 ${RING_TILT.centreY}) rotate(${RING_TILT.turn}) scale(1 ${RING_TILT.squash}) translate(-50 -50)`,
+    depths: Array.from({ length: RING_DEPTH + 1 }, (_, i) => RING_DEPTH - i),
+    viewBox: `0 0 100 ${RING_TILT.centreY * 2 + RING_DEPTH}`,
+  };
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private horizontal: Horizontal | null = null;
@@ -147,6 +162,23 @@ export class Pillars {
         case 'fly':
           gsap.set(el, { opacity: 0, x: 140, y: -120, rotate: 18 });
           break;
+        case 'shadow':
+          // Small and faint on the ground; grows as the pillow comes in over it
+          gsap.set(el, { opacity: 0, scaleX: 0.3, transformOrigin: '53% 86%' });
+          break;
+        case 'fade':
+          gsap.set(el, { opacity: 0 });
+          break;
+        case 'ring':
+          // Tilted back in 3D, with its red arc empty
+          gsap.set(el, { opacity: 0, rotateX: 62, transformPerspective: 700 });
+          gsap.set(el.querySelector('[data-arc]'), { strokeDasharray: '0 100' });
+          break;
+        case 'ring3d':
+          // Already tilted: it just rises in, with its red arc (on every layer) empty
+          gsap.set(el, { opacity: 0, y: 24 });
+          gsap.set(el.querySelectorAll('[data-arc]'), { strokeDasharray: '0 100' });
+          break;
         case 'count':
           gsap.set(el, { opacity: 0, y: 24 });
           this.setCount(el, 0);
@@ -159,14 +191,21 @@ export class Pillars {
 
   /**
    * Step n of a slide. With `replace`, parts marked data-leave="n" go first
-   * (desktop, where the numbered reasons share one place).
+   * (desktop, where the numbered reasons share one place). Parts that also
+   * carry data-swap (stacked pictures) always make way, on every layout.
    */
   private step(gsap: Gsap, slide: HTMLElement, n: number, replace: boolean): Timeline {
     const tl = gsap.timeline({ defaults: { duration: 0.8, ease: 'power3.out' } });
 
-    const leaving = replace ? slide.querySelectorAll(`[data-leave="${n}"]`) : [];
-    if (leaving.length) tl.to(leaving, { opacity: 0, y: -24, duration: 0.5, ease: 'power2.in' }, 0);
-    const from = leaving.length ? 0.35 : 0;
+    const leaving = slide.querySelectorAll(replace ? `[data-leave="${n}"]` : `[data-leave="${n}"][data-swap]`);
+    leaving.forEach((el) => {
+      // Fade-only parts (stacked pictures) just fade out, in step with the next one fading in
+      const fadeOnly = (el as HTMLElement).dataset['how'] === 'fade';
+      tl.to(el, fadeOnly ? { opacity: 0, duration: 0.6, ease: 'none' } : { opacity: 0, y: -24, duration: 0.5, ease: 'power2.in' }, 0);
+    });
+    // Wait for leaving parts to make way, except when only fade-only parts leave: those cross-fade
+    const blocking = [...leaving].some((el) => (el as HTMLElement).dataset['how'] !== 'fade');
+    const from = blocking ? 0.35 : 0;
 
     slide.querySelectorAll<HTMLElement>(`[data-step="${n}"]`).forEach((el, i) => {
       const at = from + i * 0.08;
@@ -184,6 +223,29 @@ export class Pillars {
         case 'fly':
           tl.to(el, { opacity: 1, x: 0, y: 0, rotate: 0, duration: 1.1, ease: 'back.out(1.3)' }, at);
           break;
+        case 'shadow':
+          tl.to(el, { opacity: 1, scaleX: 1, duration: 1.1, ease: 'power2.out' }, at);
+          break;
+        case 'fade':
+          // Starts with the step (no stagger), so it cross-fades with the picture leaving
+          tl.to(el, { opacity: 1, duration: 0.6, ease: 'none' }, from);
+          break;
+        case 'ring': {
+          // Tilts flat while its red arc draws round to the value
+          const arc = el.querySelector<SVGElement>('[data-arc]');
+          tl.to(el, { opacity: 1, rotateX: 0, duration: 1.1, ease: 'power3.out' }, at);
+          if (arc) tl.to(arc, { strokeDasharray: `${arc.dataset['to']} 100`, duration: 1.2, ease: 'power2.out' }, at + 0.15);
+          break;
+        }
+        case 'ring3d': {
+          // Rises in while the red arc draws round, on the top face and down the side together
+          const arcs = el.querySelectorAll<SVGElement>('[data-arc]');
+          tl.to(el, { opacity: 1, y: 0, duration: 1, ease: 'power3.out' }, at);
+          if (arcs.length) {
+            tl.to(arcs, { strokeDasharray: `${arcs[0].dataset['to']} 100`, duration: 1.2, ease: 'power2.out' }, at + 0.15);
+          }
+          break;
+        }
         case 'count': {
           const counter = { v: 0 };
           const final = parseFloat(el.dataset['countTo'] ?? '0');

@@ -1,3 +1,21 @@
+/* ---------- Background: warm ivory "ground" the cubes stand on, as in the report cover ----------
+   A gentle slope from the left that turns (--kx, --ky) into a diagonal down to the right, which
+   ends at (--ex, --ey). The points are worked out in hero.ts from the real layout, so the diagonal
+   carries straight on into the next section's white corner. The values here are only a fallback. */
+.hero__ground {
+  --kx: 30%;
+  --ky: 62%;
+  --ex: 74%;
+  --ey: 100%;
+  clip-path: polygon(
+    0 calc(var(--ky) - var(--kx) * 0.09),
+    var(--kx) var(--ky),
+    var(--ex) var(--ey),
+    var(--ex) 100%,
+    0 100%
+  );
+}
+
 /* ---------- Logo (a logotype, so it is exempt from text-contrast rules) ---------- */
 .hero__logo {
   font-size: clamp(2.25rem, 4.6vw, 3.75rem);
@@ -48,31 +66,6 @@
   .hero__stage {
     --s: clamp(60px, 5.2vw, 78px);
   }
-}
-
-/* Warm ivory "ground" the cubes stand on, as in the report cover. Tied to the stage so it always
-   meets the row: nearly flat up to the A's column, then a diagonal down to the right. It reaches far
-   past the stage on every side; the section's overflow clips it. Painted behind everything (the
-   section is its own stacking context). */
-.hero__stage::before {
-  --edge-x: calc(100vw + var(--slot-w) * 3); /* the A column's right edge, from the shape's left */
-  /* The shape starts 2 cubes above the row, so the gentle slope on the left never runs off its top */
-  --edge-y: calc(var(--s) * 2.45);
-  content: '';
-  position: absolute;
-  z-index: -1;
-  top: calc(var(--rise) - var(--s) * 2);
-  left: -100vw;
-  width: 300vw;
-  height: 200vh;
-  background: var(--color-ivory);
-  clip-path: polygon(
-    0 calc(var(--edge-y) - var(--edge-x) * 0.09),
-    var(--edge-x) var(--edge-y),
-    100% calc(var(--edge-y) + (300vw - var(--edge-x)) * 0.41),
-    100% 100%,
-    0 100%
-  );
 }
 
 .hero__group {

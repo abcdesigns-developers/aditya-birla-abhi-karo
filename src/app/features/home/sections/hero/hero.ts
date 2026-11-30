@@ -60,13 +60,28 @@ export class Hero {
 
     afterNextRender(() => {
       const root = this.host.nativeElement;
+
+      // Keep the ivory ground's corner just past the A's column, at the cube row, whatever the layout
+      const section = root.querySelector<HTMLElement>('section')!;
+      const placeGround = () => this.placeGround(root, section);
+      placeGround();
+      const resize = new ResizeObserver(placeGround);
+      resize.observe(section);
+      // The next section's white corner, which the ground's diagonal lines up with
+      const corner = document.querySelector('[data-ground-corner]');
+      if (corner) resize.observe(corner);
+      document.fonts?.ready.then(placeGround);
+
       const { gsap } = useGsap();
       const mm = gsap.matchMedia();
 
       // People who asked for less motion see the finished layout straight away
       mm.add('(prefers-reduced-motion: no-preference)', () => this.play(gsap, root), root);
 
-      destroyRef.onDestroy(() => mm.revert());
+      destroyRef.onDestroy(() => {
+        mm.revert();
+        resize.disconnect();
+      });
     });
   }
 
@@ -192,6 +207,51 @@ export class Hero {
         rise + 0.5,
       )
       .to(q('[data-anim="footer"]'), { opacity: 1, y: 0, duration: 0.7, ease: 'power3.out', stagger: 0.1 }, rise + 1.1);
+  }
+
+  /**
+   * Shape the ivory ground from the real layout (all in section pixels):
+   *  - The gentle slope runs through the cube row: the right edge of the A's column (3 slots of
+   *    1.5 cubes in from the stage's left), a little below the row's top. The stage's own box never
+   *    moves (only the cubes inside it are animated), so it is safe to measure at any time.
+   *  - Large screens: the next section cuts a white triangle into its top-right corner. The diagonal
+   *    is that triangle's edge carried straight up, so the two sections read as one line. It starts
+   *    where it crosses the gentle slope.
+   *  - Phones (no triangle): a diagonal from the A's column off the right edge; the bottom stays ivory.
+   */
+  private placeGround(root: HTMLElement, section: HTMLElement) {
+    const stage = root.querySelector<HTMLElement>('[data-anim="stage"]')!;
+    const ground = root.querySelector<HTMLElement>('[data-anim="ground"]')!;
+    const s = root.querySelector<HTMLElement>('[data-anim="a-cube"]')!.offsetWidth;
+    const sec = section.getBoundingClientRect();
+    const st = stage.getBoundingClientRect();
+    const SLOPE = 0.09; // the gentle slope on the left
+
+    const ax = st.left - sec.left + s * 4.5;
+    const ay = st.top - sec.top + s * (1.63 + 0.45); // row top (--rise) + a little
+
+    let turn: Point = { x: ax, y: ay };
+    let end: Point = { x: sec.width, y: ay + (sec.width - ax) * 0.41 };
+
+    // Only the triangle's size is read, never its position: the next section is pinned while it
+    // scrolls, but it always starts right below this one, with the triangle in its top-right corner.
+    const corner = document.querySelector<HTMLElement>('[data-ground-corner]');
+    const cw = corner?.offsetWidth ?? 0;
+    const ch = corner?.offsetHeight ?? 0;
+    if (cw > 0 && ch > 0) {
+      // The triangle's top-left corner, and how steeply its edge falls
+      end = { x: sec.width - cw, y: sec.height };
+      const m = ch / cw;
+      // Where that line, carried up and left, crosses the gentle slope through the row
+      const x = Math.min(end.x, (end.y - m * end.x - ay + SLOPE * ax) / (SLOPE - m));
+      turn = { x, y: ay + SLOPE * (x - ax) };
+    }
+
+    const px = (n: number) => `${n.toFixed(1)}px`;
+    ground.style.setProperty('--kx', px(turn.x));
+    ground.style.setProperty('--ky', px(turn.y));
+    ground.style.setProperty('--ex', px(end.x));
+    ground.style.setProperty('--ey', px(end.y));
   }
 
   /** The outline of the A box's two visible walls (left + right), in stage pixels. */

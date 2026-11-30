@@ -14,7 +14,8 @@
     </h2>
 
     <!-- Scene navigation: each line fills while its scene plays; click one to jump to that scene.
-         On hover/focus a line widens, thickens and shows its scene's name.
+         The current scene's line is widened, thickened and shows its scene's name; so does a line
+         on hover/focus (the current one then steps back).
          Only shown on desktop with motion (see .is-stacked). -->
     <nav class="why__progress hidden gap-2" aria-label="Scenes">
       @for (scene of scenes; track scene.id; let i = $index) {
@@ -68,29 +69,9 @@
                       [attr.data-count]="p.before"
                     >{{ p.after }}</span>
                     <div class="relative aspect-[320/550] w-full max-w-[320px] rounded-2xl" [class]="p.bg">
-                      <!-- Figures are sized by height (set per image in why-now.ts `bodies`),
-                           taller than the card so the feet step out of it -->
-                      <app-illustration
-                        class="why__figure"
-                        data-state="before"
-                        [style.top.%]="p.from.top"
-                        [style.height.%]="p.from.size"
-                        [src]="p.from.src"
-                        [width]="p.from.width"
-                        [height]="p.from.height"
-                        [label]="p.label + ' — before'"
-                      />
-                      <app-illustration
-                        class="why__figure"
-                        data-state="after"
-                        data-pop
-                        [style.top.%]="p.to.top"
-                        [style.height.%]="p.to.size"
-                        [src]="p.to.src"
-                        [width]="p.to.width"
-                        [height]="p.to.height"
-                        [label]="p.label + ' — after'"
-                      />
+                      <!-- Size and position: BODY_PICS in why-now.ts -->
+                      <app-placed-pic data-state="before" [pic]="p.from" [label]="p.label + ' — before'" />
+                      <app-placed-pic data-state="after" data-pop [pic]="p.to" [label]="p.label + ' — after'" />
                     </div>
                   </div>
                 }
@@ -116,8 +97,9 @@
                         data-tint="bg"
                         [attr.data-count]="p.before"
                       >{{ p.after }}</span>
-                      <div class="mt-6 aspect-[4/5] w-full rounded-2xl border border-ink p-3">
-                        <app-illustration class="size-full" [src]="p.art" [width]="400" [height]="500" [label]="p.label" />
+                      <!-- Size and position: REGION_PICS in why-now.ts -->
+                      <div class="relative mt-6 aspect-[4/5] w-full rounded-2xl border border-ink">
+                        <app-placed-pic [pic]="p.pic" [label]="p.label" />
                       </div>
                       <span class="-mt-5 rounded-md bg-ink px-5 py-2 text-[1.25rem] text-white lg:text-[1.5rem]">{{ p.label }}</span>
                     </div>
@@ -129,26 +111,12 @@
             <!-- 3. Check-up, then the phone at bedtime. The red circle slides right. -->
             @case ('work') {
               <div class="why__frame relative mt-[14%] aspect-[444/250] w-full rounded-3xl border border-ink-65" data-enter>
-                <span class="why__circle absolute bg-red" data-anim="circle" data-shift></span>
-                <div class="absolute inset-x-[14%] -top-[16%] bottom-[-4%] grid">
-                  <app-illustration
-                    class="[grid-area:1/1]"
-                    data-state="before"
-                    [src]="art.checkup"
-                    [width]="600"
-                    [height]="500"
-                    label="Health check-up"
-                  />
-                  <app-illustration
-                    class="[grid-area:1/1]"
-                    data-state="after"
-                    data-pop
-                    [src]="art.phone"
-                    [width]="600"
-                    [height]="500"
-                    label="Phone before bed"
-                  />
-                </div>
+                <!-- The phone-at-bedtime drawing sits inside the circle, so it slides right with it.
+                     Size and position: WORK_PICS in why-now.ts -->
+                <span class="why__circle absolute overflow-hidden bg-red" data-anim="circle" data-shift>
+                  <app-placed-pic data-state="after" data-pop [pic]="work.after" label="Phone before bed" />
+                </span>
+                <app-placed-pic data-state="before" [pic]="work.before" label="Health check-up" />
                 <p class="absolute bottom-[8%] left-[4%] flex flex-col" data-state="after" data-slide>
                   <span class="text-[2.75rem] leading-none font-semibold text-red tabular-nums lg:text-[4rem]" data-count="0.0">87.6%</span>
                   <span class="max-w-[10ch] text-lg leading-[1.1] lg:text-[1.375rem]">use a phone before bed.</span>
@@ -160,25 +128,9 @@
             @case ('mind') {
               <div class="why__frame relative mt-[14%] aspect-[444/250] w-full rounded-3xl border border-ink-65" data-enter>
                 <span class="why__circle why__circle--right absolute bg-red" data-anim="circle"></span>
-                <div class="absolute inset-x-[2%] -top-[16%] bottom-[-4%] grid">
-                  <app-illustration
-                    class="[grid-area:1/1]"
-                    data-state="before"
-                    [src]="art.mindBase"
-                    [width]="600"
-                    [height]="500"
-                    label="At the desk"
-                  />
-                  <app-illustration
-                    class="[grid-area:1/1]"
-                    data-state="after"
-                    data-pop
-                    [src]="art.mindFull"
-                    [width]="600"
-                    [height]="500"
-                    label="At the desk, with pressures around"
-                  />
-                </div>
+                <!-- Size and position: MIND_PICS in why-now.ts -->
+                <app-placed-pic data-state="before" [pic]="mind.before" label="At the desk" />
+                <app-placed-pic data-state="after" data-pop [pic]="mind.after" label="At the desk, with pressures around" />
               </div>
             }
           }

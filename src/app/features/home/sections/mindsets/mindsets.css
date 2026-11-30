@@ -1,0 +1,376 @@
+/* Only things Tailwind can't express nicely live here.
+
+   THE PEOPLE are all drawn at the same scale. Each item is a size container that
+   stands for --span pixels of the drawings:
+     listed    phones: two per row, each item stands for the widest drawing (--widest);
+               desktop: the columns are sized in proportion to the drawings (--w each)
+     story     each item is exactly its drawing (--w); the script sets where it stands
+   The drawing's width and its sign's text size both follow from that.
+
+   THE FINDINGS use text sizes in cqi: % of the canvas width, so in the desktop
+   story they grow and shrink with the stage, like the report's slide. */
+
+.mind__canvas {
+  container-type: inline-size;
+}
+
+/* ---- The people ---- */
+
+.mind__row {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 1.5rem;
+  row-gap: 3.5rem;
+  /* Room for the feet that step past the last ground line */
+  margin-bottom: 2rem;
+}
+
+.mind__item {
+  container-type: inline-size;
+  --span: var(--widest);
+}
+
+.mind__fig {
+  /* In front of the ground line, so the shoes cover it */
+  z-index: 1;
+  width: calc(var(--w) / var(--span) * 100%);
+  /* Feet a little past the line, as in the report */
+  translate: 0 calc(var(--sink) / var(--h) * 100%);
+}
+
+/* About 44 drawing pixels high: the size of the words on the report's signs */
+.mind__sign {
+  /* --sign-scale: the script makes the focused person's words bigger */
+  font-size: max(0.75rem, calc(100cqi * 44 / var(--span) * var(--sign-scale, 1)));
+  padding: 0 6%;
+  justify-content: center;
+  text-align: center;
+}
+
+/* Words from the left, as on the report's black sign */
+.mind__sign--start {
+  justify-content: flex-start;
+  text-align: left;
+  padding-left: 16%;
+}
+
+/* ---- The findings (listed) ---- */
+
+.mind__detail {
+  max-width: 60rem;
+  margin: 4rem auto 0;
+  gap: 3rem;
+}
+
+/* Share and gap only show in the desktop story: when listed, the red box says the same */
+.mind__overview,
+.mind__link,
+.mind__link-wide {
+  display: none;
+}
+
+.mind__panel {
+  gap: 1rem;
+}
+
+.mind__big {
+  font-size: clamp(2.25rem, 4.6cqi, 4.25rem);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.01em;
+}
+
+.mind__label {
+  font-size: clamp(1rem, 1.9cqi, 1.5rem);
+  line-height: 1.2;
+}
+
+.mind__quote {
+  font-size: clamp(1rem, 1.6cqi, 1.375rem);
+  line-height: 1.3;
+}
+
+.mind__kicker {
+  font-size: clamp(1rem, 1.55cqi, 1.3rem);
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.mind__small {
+  font-size: clamp(0.875rem, 1.35cqi, 1.125rem);
+  line-height: 1.35;
+}
+
+.mind__tag {
+  font-size: clamp(0.8125rem, 1.25cqi, 1rem);
+  margin-top: 0.35em;
+}
+
+.mind__dot {
+  width: 1.15rem;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+}
+
+.mind__stats {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.mind__stats > * + * {
+  border-left: 1px solid var(--color-ink);
+  padding-left: 1.5rem;
+}
+
+.mind__stats > :first-child {
+  padding-right: 1.5rem;
+}
+
+.mind__frictions {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+}
+
+.mind__icon {
+  width: clamp(5rem, 9cqi, 8.5rem);
+  aspect-ratio: 1;
+}
+
+@media (min-width: 640px) {
+  .mind__who {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  /* Two by two, split by a cross of lines */
+  .mind__frictions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0;
+  }
+
+  .mind__frictions > li {
+    padding: 1rem 1.5rem;
+  }
+
+  .mind__frictions > li:nth-child(odd) {
+    border-right: 1px solid var(--color-ink);
+    padding-left: 0;
+  }
+
+  .mind__frictions > li:nth-child(-n + 2) {
+    border-bottom: 1px solid var(--color-ink);
+  }
+}
+
+@media (min-width: 768px) {
+  .mind__action {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  }
+}
+
+/* ---- Ground lines ---- */
+
+.mind__ground--all {
+  left: -3%;
+  right: -3%;
+}
+
+@media (min-width: 1024px) {
+  .mind__row {
+    /* In proportion to the drawings' widths (keep in step with MINDSETS in mindsets.data.ts) */
+    grid-template-columns: 567fr 415fr 473fr 434fr;
+    column-gap: 6%;
+  }
+
+  .mind__item {
+    --span: var(--w);
+  }
+
+  .mind__ground--pair {
+    display: none;
+  }
+
+  .mind__ground--all {
+    display: block;
+  }
+
+  /* ================================================================
+     DESKTOP STORY: the canvas is the report's slide (1060 x 500 units).
+     Positions below are the slide's, in % of the canvas.
+     ================================================================ */
+
+  .mind__stage.is-stacked {
+    min-height: 100svh;
+    justify-content: center;
+    gap: 1.5rem;
+  }
+
+  .is-stacked .mind__canvas {
+    aspect-ratio: 1060 / 500;
+    /* Heading + canvas fit in one screen */
+    width: min(100%, calc((100svh - 12rem) * 2.12));
+    /* Starts under the heading, as on the slide (not centred: that pushed the sign in from the heading) */
+    margin-inline: 0;
+  }
+
+  .is-stacked .mind__row {
+    position: absolute;
+    inset: 0;
+    display: block;
+    max-width: none;
+    margin: 0;
+  }
+
+  /* left and width come from the script (where each person stands) */
+  .is-stacked .mind__item {
+    position: absolute;
+    bottom: 4.6%;
+  }
+
+  /* Signs keep the report's proportions, however small the person gets */
+  .is-stacked .mind__sign {
+    font-size: calc(100cqi * 44 / var(--span) * var(--sign-scale, 1));
+  }
+
+  .is-stacked .mind__ground--all {
+    left: 2.8%;
+    right: 0;
+    bottom: 4.6%;
+  }
+
+  /* Findings: right of the large person, above the small ones */
+  .is-stacked .mind__detail {
+    position: absolute;
+    /* The red box's top is level with the top of the large sign (about 11 of the stage's 500 units down) */
+    top: 2.2%;
+    left: 34%;
+    right: 0;
+    margin: 0;
+    max-width: none;
+    /* Red box to "Who" / "Top frictions": as on the slide */
+    gap: 2.7cqi;
+  }
+
+  /* Text sizes follow the stage alone (no min/max), so the layout keeps the slide's proportions */
+  .is-stacked .mind__big {
+    font-size: 5.1cqi;
+  }
+
+  .is-stacked .mind__box {
+    font-size: 5.3cqi;
+  }
+
+  .is-stacked .mind__label {
+    font-size: 1.9cqi;
+  }
+
+  .is-stacked .mind__quote {
+    font-size: 1.55cqi;
+  }
+
+  .is-stacked .mind__kicker {
+    font-size: 1.55cqi;
+  }
+
+  .is-stacked .mind__small {
+    font-size: 1.3cqi;
+  }
+
+  .is-stacked .mind__tag {
+    font-size: 1.3cqi;
+  }
+
+  /* The sign already names the mindset */
+  .is-stacked .mind__name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* Panels that take turns share one place */
+  .is-stacked .mind__top,
+  .is-stacked .mind__body {
+    display: grid;
+    align-items: start;
+  }
+
+  .is-stacked .mind__top > *,
+  .is-stacked .mind__body > * {
+    grid-area: 1 / 1;
+  }
+
+  .is-stacked .mind__top {
+    position: relative;
+  }
+
+  /* Laid over the red box's place without taking up height: otherwise the gap to "Who" grows by its height */
+  .is-stacked .mind__overview {
+    display: grid;
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 68%;
+    padding-top: 3.8cqi;
+  }
+
+  /* From the sign's right edge (30.4% of the canvas) to the findings (34%): 3.6 of the findings' 66% */
+  .is-stacked .mind__link {
+    display: block;
+    width: 5.45%;
+  }
+
+  .is-stacked .mind__link-wide {
+    display: block;
+    /* The same 5.45% of the findings' width, as a share of the overview's 68% */
+    margin-left: -8%;
+  }
+
+  .is-stacked .mind__panel {
+    gap: 1.2cqi;
+  }
+
+  .is-stacked [data-panel='who'] {
+    width: 84%;
+  }
+
+  /* Text, then the slider: as on the slide */
+  .is-stacked .mind__who {
+    grid-template-columns: minmax(0, 1.13fr) minmax(0, 1fr);
+    padding-block: 1cqi;
+  }
+
+  .is-stacked .mind__stats {
+    width: 75%;
+  }
+
+  .is-stacked .mind__frictions {
+    width: 90%;
+  }
+
+  /* Frictions as compact as on the slide: the grid starts right under its title and each row is
+     about as tall as its picture, so the bottom row stays clear of the small people */
+  .is-stacked [data-panel='frictions'] {
+    gap: 0.4cqi;
+  }
+
+  .is-stacked .mind__frictions > li {
+    padding: 0.3cqi 2cqi;
+    gap: 1.4cqi;
+  }
+
+  .is-stacked .mind__frictions > li:nth-child(odd) {
+    padding-left: 0;
+  }
+
+  .is-stacked .mind__frictions .mind__big {
+    font-size: 4.6cqi;
+  }
+
+  .is-stacked .mind__icon {
+    width: 10cqi;
+  }
+
+  .is-stacked .mind__dot {
+    width: 1.8cqi;
+  }
+}

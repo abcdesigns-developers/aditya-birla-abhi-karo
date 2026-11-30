@@ -1,14 +1,14 @@
 import { Component } from '@angular/core';
 import { MenuLink, SiteHeader } from '../../shared/layout/site-header/site-header';
-import { Findings } from './sections/findings/findings';
 import { Hero } from './sections/hero/hero';
+import { Mindsets } from './sections/mindsets/mindsets';
 import { Pillars } from './sections/pillars/pillars';
 import { WhatWeFound } from './sections/what-we-found/what-we-found';
 import { WhyNow } from './sections/why-now/why-now';
 
 @Component({
   selector: 'app-home',
-  imports: [SiteHeader, Hero, WhatWeFound, WhyNow, Pillars, Findings],
+  imports: [SiteHeader, Hero, WhatWeFound, WhyNow, Pillars, Mindsets],
   templateUrl: './home.html',
 })
 export class Home {
@@ -17,6 +17,6 @@ export class Home {
     { id: 'intent-action-gap', label: 'The intent-action gap' },
     { id: 'why-now', label: 'Why this report now?' },
     { id: 'four-areas', label: 'Inside the four areas' },
-    { id: 'findings', label: 'Five findings' },
+    { id: 'mindsets', label: 'Four mindsets' },
   ];
 }

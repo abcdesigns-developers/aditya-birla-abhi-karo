@@ -6,19 +6,6 @@
   opacity: 0;
 }
 
-/* Body drawings: centred in the card and sized by height (top/height are set per image) */
-.why__figure {
-  position: absolute;
-  left: 50%;
-  translate: -50% 0;
-}
-
-.why__figure ::ng-deep img {
-  width: auto;
-  max-width: none;
-  height: 100%;
-}
-
 /* Red circle behind the illustrations in scenes 3 and 4 */
 .why__circle {
   top: -21%;
@@ -80,19 +67,24 @@
       transform 0.35s var(--ease-out-expo);
   }
 
+  /* The current scene's line stays open too, unless another line is being hovered or focused:
+     then that one opens instead, so only one name shows at a time. */
   .why__step:hover,
-  .why__step:focus-visible {
+  .why__step:focus-visible,
+  .why__progress:not(:has(.why__step:hover, .why__step:focus-visible)) .why__step[aria-current='step'] {
     flex-grow: 1.8;
   }
 
   .why__step:hover .why__bar,
-  .why__step:focus-visible .why__bar {
+  .why__step:focus-visible .why__bar,
+  .why__progress:not(:has(.why__step:hover, .why__step:focus-visible)) .why__step[aria-current='step'] .why__bar {
     height: 0.5rem;
     background-color: color-mix(in srgb, var(--color-red) 25%, var(--color-ink-15));
   }
 
   .why__step:hover .why__tip,
-  .why__step:focus-visible .why__tip {
+  .why__step:focus-visible .why__tip,
+  .why__progress:not(:has(.why__step:hover, .why__step:focus-visible)) .why__step[aria-current='step'] .why__tip {
     opacity: 1;
     transform: none;
   }

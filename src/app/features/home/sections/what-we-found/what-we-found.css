@@ -41,19 +41,30 @@
   font-variant-numeric: lining-nums tabular-nums;
 }
 
-/* ---- Facts ----
-   Default (mobile, reduced motion, no JS): a plain list with a line between rows.
-   Desktop with motion: the script adds .is-stacked, the rows sit on top of
-   each other in one slot, and scrolling slides each one up and out. */
-.wwf__facts:not(.is-stacked) .wwf__fact + .wwf__fact {
-  border-top: 1px solid color-mix(in srgb, var(--color-red) 60%, transparent);
+/* ---- Facts: a rule above the list and under every row ----
+   Pseudo-elements (not borders), so the script can draw them across from the left
+   by animating --rule-top / --rule from 0 to 1. Without JS they are simply full width. */
+.wwf__facts::before,
+.wwf__fact::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: color-mix(in srgb, var(--color-red) 60%, transparent);
+  transform-origin: left;
 }
 
-.wwf__facts.is-stacked {
-  display: grid;
-  overflow: hidden;
+.wwf__facts::before {
+  top: 0;
+  transform: scaleX(var(--rule-top, 1));
 }
 
-.wwf__facts.is-stacked .wwf__fact {
-  grid-area: 1 / 1;
+.wwf__fact {
+  position: relative;
+}
+
+.wwf__fact::after {
+  bottom: 0;
+  transform: scaleX(var(--rule, 1));
 }
